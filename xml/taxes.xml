@@ -1,0 +1,18 @@
+<prestashop xmlns:xlink="http://www.w3.org/1999/xlink">
+<tax>
+<rate required="true" format="isFloat">
+<![CDATA[ ]]>
+</rate>
+<active>
+<![CDATA[ ]]>
+</active>
+<deleted>
+<![CDATA[ ]]>
+</deleted>
+<name required="true" maxSize="32" format="isGenericName">
+<language id="1" xlink:href="http://localhost/prestashop/api/languages/1" format="isUnsignedId">
+<![CDATA[ ]]>
+</language>
+</name>
+</tax>
+</prestashop>
