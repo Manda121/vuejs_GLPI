@@ -1,11 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import LoginFO from '../views/LoginFO.vue'
+import ListeComputer from '../views/ListeComputer.vue'
 
 const routes = [
   {
     path: '/',
-    name: 'loginFO',
-    component: LoginFO
+    name: 'ListeComputer',
+    component: ListeComputer
   }
 ]
 

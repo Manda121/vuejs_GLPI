@@ -6,28 +6,15 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    vue(),
-    vueDevTools(),
-  ],
+  plugins: [vue()],
   server: {
     proxy: {
-      '/api': {
-        target: 'http://localhost/prestashop',
+      // Dès que Vue verra '/api-glpi', il le remplacera par l'URL de GLPI
+      '/api-glpi': {
+        target: 'http://localhost/glpi',
         changeOrigin: true,
-        secure: false,
-      },
-      // TU AJOUTES CETTE RÈGLE ICI :
-      '/modules': {
-        target: 'http://localhost/prestashop',
-        changeOrigin: true,
-        secure: false,
-      },
-    },
-  },
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
-    },
-  },
+        rewrite: (path) => path.replace(/^\/api-glpi/, '')
+      }
+    }
+  }
 })
