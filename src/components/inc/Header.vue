@@ -1,81 +1,8 @@
-<script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
-import { RouterLink } from 'vue-router'
-import Login from '@/components/frontoffice/login/Login.vue'
-import {
-    getCustomerSession,
-    getStoredCart,
-    getStoredCartItemCount,
-    removeCustomerSession,
-    isGuestCustomer,
-    onFrontStorageChange
-} from '@/utils/frontStorage'
-
-const connect = ref(false)
-const customer_session = ref(getCustomerSession())
-const panier_session = ref(getStoredCart())
-const panier_count = ref(getStoredCartItemCount())
-
-const updateSession = () => {
-    const customer = getCustomerSession()
-    customer_session.value = customer
-    panier_session.value = getStoredCart()
-    panier_count.value = getStoredCartItemCount()
-
-    if (customer) {
-        connect.value = false
-    }
-}
-
-let interval = null
-let stopListen = null
-
-onMounted(() => {
-    updateSession()
-    interval = setInterval(updateSession, 500)
-    stopListen = onFrontStorageChange(function () {
-        updateSession()
-    })
-})
-
-onUnmounted(() => {
-    clearInterval(interval)
-    if (stopListen) {
-        stopListen()
-    }
-})
-
-function disconnect() {
-    // localStorage.removeItem('user_session')
-    removeCustomerSession()
-    customer_session.value = null
-    panier_session.value = getStoredCart()
-}
-</script>
-
 <template>
     <header class="site-header">
         <nav class="site-nav">
             <RouterLink to="/">Acceils</RouterLink>
-            <RouterLink to="/front/produits">produits</RouterLink>
-            <RouterLink to="/front/paniers">
-                panier
-                <span v-if="panier_count > 0">({{ panier_count }})</span>
-            </RouterLink>
-            <RouterLink to="/front/commandes">commandes</RouterLink>
-
-            <template v-if="!customer_session">
-                <button @click="connect = !connect">
-                    {{ connect ? 'annuler' : 'login' }}
-                </button>
-                <Login v-if="connect" />
-            </template>
-
-            <template v-else>
-                <span>{{ customer_session.firstname }}</span>
-                <span v-if="isGuestCustomer(customer_session)" class="guest-tag">(invite)</span>
-                <button @click="disconnect">déconnecter</button>
-            </template>
+            <RouterLink to="/front/elements">Elements</RouterLink>
         </nav>
     </header>
 </template>
