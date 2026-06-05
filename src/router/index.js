@@ -1,11 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import ListeComputer from '../views/ListeComputer.vue'
+import ElementView from '@/views/frontoffice/Element/ListeElement.vue'
+import Home from '@/views/frontoffice/Home.vue'
 
 const routes = [
   {
+    path: '/front/elements',
+    name: 'ListeElement',
+    component: ElementView
+  },
+  {
     path: '/',
-    name: 'ListeComputer',
-    component: ListeComputer
+    name: 'home',
+    component: Home
   }
 ]
 
