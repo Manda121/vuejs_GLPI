@@ -1,12 +1,18 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import ElementView from '@/views/frontoffice/Element/ListeElement.vue'
 import Home from '@/views/frontoffice/Home.vue'
+import CreateTicket from '@/views/frontoffice/Ticket/CreateTicket.vue'
 
 const routes = [
   {
     path: '/front/elements',
     name: 'ListeElement',
     component: ElementView
+  },
+  {
+    path: '/front/tickets/create',
+    name: 'CreateTicket',
+    component: CreateTicket
   },
   {
     path: '/',
