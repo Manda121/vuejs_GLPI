@@ -9,6 +9,16 @@ export default class Item_Ticket {
   }
 
   /**
+   * Récupère les liaisons d'équipements pour un Ticket donné (API v1)
+   * @param {number} ticketId 
+   */
+  static async getByTicketId(ticketId) {
+    const response = await apirest.get(`/Ticket/${ticketId}/Item_Ticket`);
+    const data = Array.isArray(response) ? response : (response.data || []);
+    return data.map(itemData => new Item_Ticket(itemData));
+  }
+
+  /**
    * Créer un lien entre un ticket et un élément (ex: Computer)
    * @param {Object} data - { itemtype, items_id, tickets_id }
    */
@@ -34,17 +44,15 @@ export default class Item_Ticket {
 
   /**
    * Recherche avancée des éléments disponibles pour l'ajout
-   * On cherche les éléments dont le ticket associé n'est pas spécifié/ouvert et non supprimés.
-   * @param {string} itemtype - Type de l'élément (ex: 'Computer')
    */
   static async getAvailableElementsSearch(itemtype) {
     const response = await apirest.get(`/search/${itemtype}`, {
       params: {
-        'criteria[0][field]': 12,          // Champ Statut du Ticket
+        'criteria[0][field]': 12,
         'criteria[0][searchtype]': 'isnot',
-        'criteria[0][value]': 1,           // Exemple : 1 pour "Nouveau" ou au choix
+        'criteria[0][value]': 1,
         'criteria[1][link]': 'AND',
-        'criteria[1][field]': 19,          // is_deleted
+        'criteria[1][field]': 19,
         'criteria[1][searchtype]': 'equals',
         'criteria[1][value]': 0
       }
@@ -54,7 +62,6 @@ export default class Item_Ticket {
 
   /**
    * Récupère la liste des matériels de ce type, avec historique des tickets
-   * @param {string} itemtype - Type de l'élément (ex: 'Computer')
    */
   static async getElementsWithTickets(itemtype) {
     const response = await apirest.get(`/${itemtype}`, {
@@ -64,18 +71,10 @@ export default class Item_Ticket {
         is_template: 0
       }
     });
-    console.log('Response getElementsWithTickets:', response);
 
-    // GLPI peut renvoyer directement le tableau, ou un objet contenant le tableau dans .data
-  const items = Array.isArray(response) ? response : (response.data || []);
-
-  // FILTRE : On élimine strictement tout ce qui a is_template == 1
-  // On utilise Number() car GLPI renvoie parfois ces flags sous forme de chaînes "1" ou d'entiers 1
-  const filteredItems = items.filter(item => Number(item.is_template) !== 1);
-
-  console.log('Éléments filtrés (sans templates):', filteredItems);
-  
-  return filteredItems;
-    return response;
+    const items = Array.isArray(response) ? response : (response.data || []);
+    const filteredItems = items.filter(item => Number(item.is_template) !== 1);
+    
+    return filteredItems;
   }
 }
