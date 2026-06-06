@@ -1,3 +1,7 @@
+api
+
+/Assets/Ticket
+
 {
     "id": 0,
     "name": "string",
