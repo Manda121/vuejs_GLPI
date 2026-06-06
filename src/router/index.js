@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import ElementView from '@/views/frontoffice/Element/ListeElement.vue'
 import Home from '@/views/frontoffice/Home.vue'
 import CreateTicket from '@/views/frontoffice/Ticket/CreateTicket.vue'
+import ListeTicket from '@/views/backoffice/Ticket/ListeTicket.vue'
 
 const routes = [
   {
@@ -18,7 +19,13 @@ const routes = [
     path: '/',
     name: 'home',
     component: Home
+  },
+  {
+    path: '/backoffice/tickets',
+    name: 'ListeTicket',
+    component: ListeTicket
   }
+  
 ]
 
 const router = createRouter({

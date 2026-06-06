@@ -1,4 +1,5 @@
 import { apirest } from '../../apirest.js';
+import api from '../../api.js';
 import Item_Ticket from './Item_Ticket.js';
 
 export default class Ticket {
@@ -18,8 +19,10 @@ export default class Ticket {
    * Récupère tous les tickets
    */
   static async getAll() {
-    const response = await apirest.get('/Ticket');
-    return response.map(ticketData => new Ticket(ticketData));
+    const response = await api.get('/Assistance/Ticket');
+    console.log("Réponse brute de /Ticket :", response);
+    // return response.map(ticketData => new Ticket(ticketData));
+    return response;
   }
 
   /**
@@ -27,7 +30,7 @@ export default class Ticket {
    * @param {number} id 
    */
   static async getById(id) {
-    const response = await apirest.get(`/Ticket/${id}`);
+    const response = await apirest.get(`/Assistance/Ticket/${id}`);
     return new Ticket(response);
   }
 
