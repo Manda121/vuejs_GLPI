@@ -72,6 +72,8 @@ export default class Item_Ticket {
       }
     });
 
+    console.log(`Réponse brute de /${itemtype} avec tickets :`, response);
+
     const items = Array.isArray(response) ? response : (response.data || []);
     const filteredItems = items.filter(item => Number(item.is_template) !== 1);
     

@@ -23,7 +23,7 @@ export default class Cost {
   static async getByTicketId(ticketId) {
     const response = await api.get(`/Assistance/Ticket/${ticketId}/Cost`);
 
-    console.log(`Réponse brute de /Assistance/Ticket/${ticketId}/Cost :`, response.data);
+    // console.log(`Réponse brute de /Assistance/Ticket/${ticketId}/Cost :`, response.data);
     
     // Si l'API retourne un tableau de coûts
     if (Array.isArray(response.data)) {
