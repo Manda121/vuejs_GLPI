@@ -1,6 +1,11 @@
 // src/models/Global.js
 import api from '@/api';
 import { apirest } from '@/apirest';
+import Manufacturer from '@/models/Dropdowns/Manufacturer';
+import Model from '@/models/Dropdowns/Models';
+import Location from '@/models/Dropdowns/Location';
+import State from '@/models/Dropdowns/State';
+import User from '@/models/Administration/User';
 
 export class Global {
     constructor(data = {}) {
@@ -103,6 +108,63 @@ export class Global {
 
     filtrer(elements, attribute, value) {
         return elements.filter(element => element[attribute] === value);
+    }
+
+    /**
+     * Recherche un élément par son nom parmi tous les actifs
+     * @param {string} name - Nom de l'élément à rechercher
+     * @returns {Global|null}
+     */
+    static async findByName(name) {
+        if (!name || !name.trim()) return null;
+        const normalizedName = name.trim().toLowerCase();
+        try {
+            const elements = await Global.getAll(false);
+            return elements.find(el => el.name && el.name.toLowerCase() === normalizedName) || null;
+        } catch (error) {
+            console.error(`Erreur lors de la recherche de l'élément "${name}" :`, error);
+            return null;
+        }
+    }
+
+    /**
+     * Crée un élément à partir d'une ligne CSV, en résolvant toutes les dépendances
+     * @param {Object} row - { Name, Status, Location, Manufacturer, Item_Type, Model, Inventory_Number, User }
+     * @returns {Object} Résultat de la création
+     */
+    static async createFromCsv(row) {
+        const itemtype = row.Item_Type || 'Computer';
+
+        // 1. Résolution des entités dépendantes (création automatique si inexistantes)
+        const [state, location, manufacturer, model, user] = await Promise.all([
+            row.Status ? State.findOrCreate(row.Status) : Promise.resolve(null),
+            row.Location ? Location.findOrCreate(row.Location) : Promise.resolve(null),
+            row.Manufacturer ? Manufacturer.findOrCreate(row.Manufacturer) : Promise.resolve(null),
+            row.Model ? Model.findOrCreate(row.Model, itemtype) : Promise.resolve(null),
+            row.User ? User.findOrCreate(row.User) : Promise.resolve(null),
+        ]);
+
+        // 2. Construction du payload pour la création de l'élément
+        const input = {
+            name: row.Name,
+            otherserial: row.Inventory_Number || '',
+        };
+
+        if (state) input.states_id = state.id;
+        if (location) input.locations_id = location.id;
+        if (manufacturer) input.manufacturers_id = manufacturer.id;
+        if (user) input.users_id = user.id;
+
+        // Le champ modèle dépend du type d'élément (ex: computermodels_id, monitormodels_id)
+        if (model) {
+            const modelField = `${itemtype.toLowerCase()}models_id`;
+            input[modelField] = model.id;
+        }
+
+        // 3. Création via l'API REST v1
+        const payload = { input };
+        const response = await apirest.post(`/${itemtype}`, payload);
+        return response;
     }
 
     /**
