@@ -18,47 +18,34 @@ export default class Cost {
   }
 
   /**
-   * Récupère les coûts d'un ticket spécifique (API v2)
-   * @param {number} ticketId 
+   * Récupère TOUS les coûts de l'application (Via l'API REST native de GLPI)
    */
-  static async getByTicketId(ticketId) {
+  static async getAll() {
     try {
-      const response = await api.get(`/Assistance/Ticket/${ticketId}/Cost`);
+      // On interroge l'endpoint global de GLPI pour récupérer la liste complète des coûts
+      // On demande un grand nombre de résultats (ex: range=0-9999) pour être sûr de tout avoir
+      const response = await apirest.get('/TicketCost?range=0-9999');
+      const costBruts = Array.isArray(response) ? response : (response.data || []);
       
-      if (Array.isArray(response.data)) {
-        return response.data.map(costData => new Cost(costData));
-      }
-      if (response && response.id) {
-        return [new Cost(response)];
-      }
-      return [];
+      return costBruts.map(costData => new Cost(costData));
     } catch (error) {
-      console.error(`Erreur lors de la récupération des coûts du ticket ${ticketId} :`, error);
+      console.error("Erreur lors de la récupération de la totalité des coûts :", error);
       return [];
     }
   }
 
   /**
    * Supprime définitivement le coût de GLPI (Purge physique en BDD)
-   * @returns {Promise<boolean>} true si la suppression définitive a réussi
    */
   async purge() {
-    if (!this.id) {
-      console.error("Impossible de supprimer le coût : ID manquant.");
-      return false;
-    }
-
+    if (!this.id) return false;
     try {
-      // Dans GLPI, l'objet standard pour les coûts de ticket est TicketCost
       const url = `/TicketCost/${this.id}?force_purge=1`;
-
-      // Appel de l'API REST native pour nettoyer la BDD
       await apirest.delete(url);
-
-      console.log(`Coût ID ${this.id} purgé définitivement de la base de données.`);
+      console.log(`Coût ID ${this.id} purgé définitivement.`);
       return true;
     } catch (error) {
-      console.error(`Erreur lors de la purge définitive du coût ID ${this.id} :`, error);
+      console.error(`Erreur lors de la purge du coût ID ${this.id} :`, error);
       throw error;
     }
   }
