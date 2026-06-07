@@ -2,7 +2,6 @@ import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -14,11 +13,20 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      // Dès que Vue verra '/api-glpi', il le remplacera par l'URL de GLPI
+      // Proxy pour GLPI
       '/api-glpi': {
         target: 'http://localhost/glpi',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api-glpi/, '')
+      },
+      
+      // Proxy pour Spring Boot (SQLite)
+      '/api-sqlite': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        // Si vos routes dans Spring Boot commencent déjà par /api (ex: /api/users),
+        // on garde le préfixe en réécrivant proprement.
+        rewrite: (path) => path.replace(/^\/api-sqlite/, '/api')
       }
     }
   }
