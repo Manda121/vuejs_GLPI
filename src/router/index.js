@@ -3,6 +3,8 @@ import ElementView from '@/views/frontoffice/Element/ListeElement.vue'
 import Home from '@/views/frontoffice/Home.vue'
 import CreateTicket from '@/views/frontoffice/Ticket/CreateTicket.vue'
 import ListeTicket from '@/views/backoffice/Ticket/ListeTicket.vue'
+import Dashboard from '@/views/backoffice/Dashboard.vue/Dashboard.vue'
+import Reinitialisation from '@/views/backoffice/Dashboard.vue/Reinitialisation.vue'
 
 const routes = [
   {
@@ -21,9 +23,19 @@ const routes = [
     component: Home
   },
   {
+    path: '/backoffice',
+    name: 'Dashboard',
+    component: Dashboard
+  },
+  {
     path: '/backoffice/tickets',
     name: 'ListeTicket',
     component: ListeTicket
+  },
+  {
+    path: '/backoffice/reinitialisation',
+    name: 'Reinitialisation',
+    component: Reinitialisation
   }
   
 ]
