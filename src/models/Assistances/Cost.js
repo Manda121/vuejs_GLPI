@@ -1,3 +1,4 @@
+import { apirest } from '../../apirest.js';
 import api from '../../api.js';
 
 export default class Cost {
@@ -21,18 +22,44 @@ export default class Cost {
    * @param {number} ticketId 
    */
   static async getByTicketId(ticketId) {
-    const response = await api.get(`/Assistance/Ticket/${ticketId}/Cost`);
+    try {
+      const response = await api.get(`/Assistance/Ticket/${ticketId}/Cost`);
+      
+      if (Array.isArray(response.data)) {
+        return response.data.map(costData => new Cost(costData));
+      }
+      if (response && response.id) {
+        return [new Cost(response)];
+      }
+      return [];
+    } catch (error) {
+      console.error(`Erreur lors de la récupération des coûts du ticket ${ticketId} :`, error);
+      return [];
+    }
+  }
 
-    // console.log(`Réponse brute de /Assistance/Ticket/${ticketId}/Cost :`, response.data);
-    
-    // Si l'API retourne un tableau de coûts
-    if (Array.isArray(response.data)) {
-      return response.data.map(costData => new Cost(costData));
+  /**
+   * Supprime définitivement le coût de GLPI (Purge physique en BDD)
+   * @returns {Promise<boolean>} true si la suppression définitive a réussi
+   */
+  async purge() {
+    if (!this.id) {
+      console.error("Impossible de supprimer le coût : ID manquant.");
+      return false;
     }
-    // Si l'API retourne un objet unique
-    if (response && response.id) {
-      return [new Cost(response)];
+
+    try {
+      // Dans GLPI, l'objet standard pour les coûts de ticket est TicketCost
+      const url = `/TicketCost/${this.id}?force_purge=1`;
+
+      // Appel de l'API REST native pour nettoyer la BDD
+      await apirest.delete(url);
+
+      console.log(`Coût ID ${this.id} purgé définitivement de la base de données.`);
+      return true;
+    } catch (error) {
+      console.error(`Erreur lors de la purge définitive du coût ID ${this.id} :`, error);
+      throw error;
     }
-    return [];
   }
 }

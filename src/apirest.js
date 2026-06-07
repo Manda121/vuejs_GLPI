@@ -11,14 +11,21 @@ const api = axios.create({
   baseURL: GLPI_BASE_URL,
 })
 
-// Variable interne pour stocker temporairement le token de session
+// Variables internes pour gérer la session et éviter les requêtes en boucle
 let sessionToken = null
+let sessionPromise = null
 
 /**
- * Initialise la session GLPI si elle n'existe pas
+ * Initialise la session GLPI de manière sécurisée contre les appels concurrents
  */
-async function initSession() {
-  if (sessionToken) return sessionToken
+function initSession() {
+  if (sessionToken) {
+    return Promise.resolve(sessionToken)
+  }
+
+  if (sessionPromise) {
+    return sessionPromise
+  }
 
   const credentialsBase64 = btoa(`${USERNAME}:${PASSWORD}`)
   const headers = {
@@ -28,9 +35,17 @@ async function initSession() {
     headers['App-Token'] = APP_TOKEN
   }
 
-  const response = await api.get('/initSession', { headers })
-  sessionToken = response.data.session_token
-  return sessionToken
+  sessionPromise = api.get('/initSession', { headers })
+    .then(response => {
+      sessionToken = response.data.session_token
+      return sessionToken
+    })
+    .catch(err => {
+      sessionPromise = null
+      throw err
+    })
+
+  return sessionPromise
 }
 
 /**
@@ -49,13 +64,13 @@ async function killSession() {
   } catch (err) {
     console.error('Erreur lors de la fermeture de session GLPI', err)
   } finally {
-    sessionToken = null // Réinitialisation quoi qu'il arrive
+    sessionToken = null
+    sessionPromise = null
   }
 }
 
 // Intercepteur pour injecter automatiquement les en-têtes GLPI requis à chaque requête
 api.interceptors.request.use(async (config) => {
-  // On évite la boucle infinie sur l'initSession lui-même
   if (config.url !== '/initSession') {
     const token = await initSession()
     config.headers['Session-Token'] = token
@@ -85,7 +100,7 @@ export const apirest = {
   },
 
   /**
-   * Effectue une requête POST standard
+   * Effectue une requête POST standard (Création)
    * @param {string} url - exemple: '/Ticket'
    * @param {object} payload - données à envoyer
    * @param {object} config - options axios
@@ -99,6 +114,63 @@ export const apirest = {
     }
   },
 
-  // Vous pouvez aussi exposer manuellement le killSession si vous voulez couper la session au démontage du composant
+  /**
+   * Effectue une requête PUT standard (Mise à jour complète)
+   * @param {string} url - exemple: '/Ticket/42'
+   * @param {object} payload - données à modifier
+   * @param {object} config - options axios
+   */
+  async put(url, payload, config = {}) {
+    try {
+      const response = await api.put(url, payload, config)
+      return response.data
+    } catch (error) {
+      throw error
+    }
+  },
+
+  /**
+   * Effectue une requête PATCH standard (Mise à jour partielle)
+   * @param {string} url - exemple: '/Ticket/42'
+   * @param {object} payload - portions de données à modifier
+   * @param {object} config - options axios
+   */
+  async patch(url, payload, config = {}) {
+    try {
+      const response = await api.patch(url, payload, config)
+      return response.data
+    } catch (error) {
+      throw error
+    }
+  },
+
+  /**
+   * Effectue une requête DELETE standard (Suppression)
+   * @param {string} url - exemple: '/Ticket/42'
+   * @param {object} config - options axios (params, headers, etc.)
+   */
+  async delete(url, config = {}) {
+    try {
+      const response = await api.delete(url, config)
+      return response.data
+    } catch (error) {
+      throw error
+    }
+  },
+
+  /**
+   * Méthode générique (Utile pour des configurations très spécifiques ou d'autres verbes HTTP)
+   * @param {object} config - Configuration complète Axios (method, url, data, etc.)
+   */
+  async request(config = {}) {
+    try {
+      const response = await api(config)
+      return response.data
+    } catch (error) {
+      throw error
+    }
+  },
+
+  // Expose le killSession pour couper la session si nécessaire au démontage d'un composant
   killSession
 }

@@ -1,5 +1,6 @@
 // src/models/Global.js
 import api from '@/api';
+import { apirest } from '@/apirest';
 
 export class Global {
     constructor(data = {}) {
@@ -102,5 +103,99 @@ export class Global {
 
     filtrer(elements, attribute, value) {
         return elements.filter(element => element[attribute] === value);
+    }
+
+    /**
+     * Récupère le nombre total d'éléments (en excluant strictement les templates)
+     * @returns {Promise<number>} Le nombre total d'actifs réels
+     */
+    static async getTotalCount(elements) {
+        try {
+            // Récupère tous les éléments sans charger les détails lourds
+            // const elements = await Global.getAll(true);
+
+            // Filtre pour exclure tout ce qui est marqué comme template (1, true, ou via la méthode)
+            const actifsReels = elements.filter(el => {
+                const estTemplate = el.is_template === 1 || el.is_template === true || el.isTemplate() === true;
+                return !estTemplate;
+            });
+
+            return actifsReels.length;
+        } catch (error) {
+            console.error("Erreur dans Global.getTotalCount :", error);
+            return 0;
+        }
+    }
+
+    /**
+     * Récupère le nombre d'éléments pour un type spécifique (en excluant strictement les templates)
+     * @param {string} type - Le type d'élément à compter (ex: 'Computer', 'Monitor')
+     * @returns {Promise<number>} Le nombre d'éléments correspondant à ce type
+     */
+    static async getCountByType(elements, type) {
+        if (!type) return 0;
+
+        try {
+            // Récupère tous les éléments sans charger les détails lourds
+            // const elements = await Global.getAll(true);
+
+            // Filtre par type ET exclut strictement les templates
+            const elementsFiltrés = elements.filter(el => {
+                const correspondAuType = el._itemtype === type;
+                const estTemplate = el.is_template === 1 || el.is_template === true || el.isTemplate() === true;
+
+                return correspondAuType && !estTemplate;
+            });
+
+            return elementsFiltrés.length;
+        } catch (error) {
+            console.error(`Erreur dans Global.getCountByType pour le type ${type} :`, error);
+            return 0;
+        }
+    }
+
+    /**
+     * Supprime définitivement l'élément de GLPI (Purge physique)
+     * @returns {Promise<boolean>} true si la suppression a réussi
+     */
+    async purge() {
+        if (!this.id || !this._itemtype) {
+            console.error("Impossible de supprimer : ID ou _itemtype manquant.");
+            return false;
+        }
+
+        try {
+            // On passe force_purge=1 directement en paramètre d'URL (Query Param)
+            // C'est la méthode la plus fiable avec l'API GLPI pour forcer la suppression physique
+            const url = `/${this._itemtype}/${this.id}?force_purge=true`;
+
+            // On lance le DELETE sans body, tout est dans l'URL
+            await apirest.delete(url);
+
+            console.log(`Élément ${this._itemtype} ID ${this.id} purgé définitivement de la base.`);
+            return true;
+        } catch (error) {
+            console.error(`Erreur lors de la purge de l'élément ID ${this.id} :`, error);
+            throw error;
+        }
+    }
+
+    async resetAll(elements_type) {
+        // 1. On récupère les éléments
+        const tousLesElements = await Global.getAll(false);
+
+        // 2. On filtre par type
+        // (Si votre API /assets/global retourne aussi les éléments où is_deleted est true, ils seront inclus)
+        const elementsASupprimer = tousLesElements.filter(item => elements_type.includes(item._itemtype));
+
+        if (elementsASupprimer.length === 0) {
+            alert("Aucun élément trouvé pour ces types (ils sont peut-être déjà purgés ou masqués).");
+            return;
+        }
+
+        // 3. Purge en parallèle
+        await Promise.all(
+            elementsASupprimer.map(item => item.purge().catch(err => console.error(err)))
+        );
     }
 }

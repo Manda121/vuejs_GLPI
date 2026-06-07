@@ -1,0 +1,17 @@
+<script setup>
+import ElementReset from '@/components/backoffice/Element/ElementReset.vue';
+import TicketReset from '@/components/backoffice/Ticket/TicketReset.vue';
+import TicketProblemReset from '@/components/backoffice/Ticket/TicketProblemReset.vue';
+import TicketCostReset from '@/components/backoffice/Ticket/TicketCostReset.vue';
+</script>
+
+<template>
+    <div>
+        <h1>Reinitialisation</h1>
+        <ElementReset />
+        <TicketReset />
+        <TicketProblemReset />
+        <TicketCostReset />
+
+    </div>
+</template>
