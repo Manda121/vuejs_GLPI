@@ -7,10 +7,10 @@ export default class Model {
     this.name = data.name || '';
     this.comment = data.comment || '';
     this.product_number = data.product_number || '';
-    
+
     // On garde en mémoire le type d'élément associé (ex: 'Computer', 'Monitor')
     // pour pouvoir faire la purge sur la bonne table de dropdown
-    this._itemtype = itemtype; 
+    this._itemtype = itemtype;
   }
 
   /**
@@ -21,15 +21,55 @@ export default class Model {
     try {
       // Construction dynamique de la route Dropdown de GLPI
       const url = `/Dropdowns/${itemtype}Model?range=0-9999`;
-      
+
       const response = await api.get(url);
       const modelesBruts = Array.isArray(response) ? response : (response.data || []);
-      
+
       // On passe l'itemtype au constructeur pour chaque modèle instancié
       return modelesBruts.map(modelData => new Model(modelData, itemtype));
     } catch (error) {
       console.error(`Erreur lors de la récupération des modèles pour ${itemtype} :`, error);
       return [];
+    }
+  }
+
+  /**
+   * Recherche un modèle par nom pour un type d'élément donné
+   * @param {string} name - Nom du modèle
+   * @param {string} itemtype - Type d'élément (ex: 'Computer', 'Monitor')
+   * @returns {Model|null}
+   */
+  static async findByName(name, itemtype = 'Computer') {
+    if (!name || !name.trim()) return null;
+    const normalizedName = name.trim().toLowerCase();
+    try {
+      const models = await Model.getAllByType(itemtype);
+      return models.find(m => m.name && m.name.toLowerCase() === normalizedName) || null;
+    } catch (error) {
+      console.error(`Erreur lors de la recherche du modèle "${name}" (${itemtype}) :`, error);
+      return null;
+    }
+  }
+
+  /**
+   * Recherche un modèle par nom ; le crée s'il n'existe pas
+   * @param {string} name - Nom du modèle
+   * @param {string} itemtype - Type d'élément (ex: 'Computer', 'Monitor')
+   * @returns {Model}
+   */
+  static async findOrCreate(name, itemtype = 'Computer') {
+    if (!name || !name.trim()) return null;
+
+    const existing = await Model.findByName(name, itemtype);
+    if (existing) return existing;
+
+    try {
+      const payload = { input: { name: name.trim() } };
+      const response = await apirest.post(`/${itemtype}Model`, payload);
+      return new Model({ id: response.id, name: name.trim() }, itemtype);
+    } catch (error) {
+      console.error(`Erreur lors de la création du modèle "${name}" (${itemtype}) :`, error);
+      throw error;
     }
   }
 

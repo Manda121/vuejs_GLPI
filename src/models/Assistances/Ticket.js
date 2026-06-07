@@ -77,6 +77,23 @@ export default class Ticket {
   }
 
   /**
+   * Recherche un ticket par son titre (name)
+   * @param {string} name - Titre du ticket
+   * @returns {Ticket|null}
+   */
+  static async findByName(name) {
+    if (!name || !name.trim()) return null;
+    const normalizedName = name.trim().toLowerCase();
+    try {
+      const tickets = await Ticket.getAll(false);
+      return tickets.find(t => t.name && t.name.toLowerCase() === normalizedName) || null;
+    } catch (error) {
+      console.error(`Erreur lors de la recherche du ticket "${name}" :`, error);
+      return null;
+    }
+  }
+
+  /**
    * Récupère un ticket par son ID et injecte ses éléments associés
    * @param {number} id 
    */
@@ -105,6 +122,7 @@ export default class Ticket {
     // 1. Création de l'entité Ticket
     const payload = {
       input: {
+        id: this.id,
         type: this.type,
         name: this.name,
         content: this.content,

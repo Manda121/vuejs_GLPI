@@ -26,11 +26,35 @@ export default class Cost {
       // On demande un grand nombre de résultats (ex: range=0-9999) pour être sûr de tout avoir
       const response = await apirest.get('/TicketCost?range=0-9999');
       const costBruts = Array.isArray(response) ? response : (response.data || []);
-      
+
       return costBruts.map(costData => new Cost(costData));
     } catch (error) {
       console.error("Erreur lors de la récupération de la totalité des coûts :", error);
       return [];
+    }
+  }
+
+  /**
+   * Crée un coût de ticket dans GLPI
+   * @param {Object} data - { tickets_id, actiontime, cost_time, cost_fixed }
+   * @returns {Cost}
+   */
+  static async create(data) {
+    try {
+      const payload = {
+        input: {
+          tickets_id: data.tickets_id,
+          actiontime: data.actiontime || 0,
+          cost_time: data.cost_time || 0,
+          cost_fixed: data.cost_fixed || 0,
+          name: data.name || 'Import CSV'
+        }
+      };
+      const response = await apirest.post('/TicketCost', payload);
+      return new Cost(response);
+    } catch (error) {
+      console.error("Erreur lors de la création du coût :", error);
+      throw error;
     }
   }
 
