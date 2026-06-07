@@ -1,40 +1,26 @@
 <script setup>
-import { computed, watch, onMounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { ref, watch } from 'vue';
 import BackofficeHeader from './components/inc/BackofficeHeader.vue';
-import {
-    getUserSession,
-    isBackofficeLoginRoute,
-    requiresBackofficeAuth
-} from '@/utils/backStorage';
+import Login from './components/backoffice/Login/Login.vue';
 
-const route = useRoute();
-const router = useRouter();
+const show_loggin = ref(localStorage.getItem('User_password') === null);
 
-const showHeader = computed(() => {
-    return !isBackofficeLoginRoute(route.path) && getUserSession();
+const user = ref(null);
+
+watch(user, (newUser) => {
+    if (newUser) {
+        location.reload();
+    }
 });
-
-const checkAuth = () => {
-    if (!requiresBackofficeAuth(route.path)) return;
-    if (!getUserSession()) {
-        router.push('/login');
-    }
-};
-
-onMounted(checkAuth);
-
-watch(
-    () => route.path,
-    () => {
-        checkAuth();
-    }
-);
 </script>
 
 <template>
-    <BackofficeHeader v-if="showHeader" />
-    <div id="app-backoffice" class="app-shell app-shell--back">
+    <BackofficeHeader v-if="!show_loggin" />
+    <div id="app-backoffice" class="app-shell app-shell--back" v-if="!show_loggin">
         <router-view />
+    </div>
+
+    <div v-else>
+        <Login v-model="user"/>
     </div>
 </template>
