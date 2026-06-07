@@ -8,7 +8,7 @@ import ListeTicket from '@/views/backoffice/Ticket/ListeTicket.vue'
 import Dashboard from '@/views/backoffice/Dashboard.vue/Dashboard.vue'
 import Reinitialisation from '@/views/backoffice/Dashboard.vue/Reinitialisation.vue'
 import ImportData from '@/views/backoffice/Import/ImportData.vue'
-import ImportImage from '@/views/backoffice/Import/IMportImage.vue'
+import ImportImage from '@/views/backoffice/Import/ImportImage.vue'
 
 const routes = [
   {
