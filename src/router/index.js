@@ -1,4 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import AppFrontoffice from '@/AppFrontoffice.vue'
+import AppBackoffice from '@/AppBackoffice.vue'
 import ElementView from '@/views/frontoffice/Element/ListeElement.vue'
 import Home from '@/views/frontoffice/Home.vue'
 import CreateTicket from '@/views/frontoffice/Ticket/CreateTicket.vue'
@@ -8,49 +10,56 @@ import Reinitialisation from '@/views/backoffice/Dashboard.vue/Reinitialisation.
 
 const routes = [
   {
-    path: '/front/elements',
-    name: 'ListeElement',
-    component: ElementView
-  },
-  {
-    path: '/front/tickets/create',
-    name: 'CreateTicket',
-    component: CreateTicket
-  },
-  {
-    path: '/',
-    name: 'home',
-    component: Home
+    path: '/front',
+    component: AppFrontoffice,
+    children: [
+      {
+        path: 'elements',
+        name: 'ListeElement',
+        component: ElementView
+      },
+      {
+        path: 'tickets/create',
+        name: 'CreateTicket',
+        component: CreateTicket
+      },
+      {
+        path: '',
+        name: 'home',
+        component: Home
+      }
+    ]
   },
   {
     path: '/backoffice',
-    name: 'Dashboard',
-    component: Dashboard
+    component: AppBackoffice,
+    children: [
+      {
+        path: '',
+        name: 'Dashboard',
+        component: Dashboard
+      },
+      {
+        path: 'tickets',
+        name: 'ListeTicket',
+        component: ListeTicket
+      },
+      {
+        path: 'reinitialisation',
+        name: 'Reinitialisation',
+        component: Reinitialisation
+      }
+    ]
   },
   {
-    path: '/backoffice/tickets',
-    name: 'ListeTicket',
-    component: ListeTicket
-  },
-  {
-    path: '/backoffice/reinitialisation',
-    name: 'Reinitialisation',
-    component: Reinitialisation
+    path: '/:pathMatch(.*)*',
+    redirect: '/front'
   }
-  
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes
 })
-
-// router.beforeEach((to, from, next) => {
-//   if (requiresBackofficeAuth(to.path) && !getUserSession()) {
-//     next('/login')
-//   } else {
-//     next()
-//   }
-// })
 
 export default router
