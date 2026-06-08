@@ -5,6 +5,7 @@ import TicketProblemReset from '@/components/backoffice/Ticket/TicketProblemRese
 import TicketCostReset from '@/components/backoffice/Ticket/TicketCostReset.vue';
 import ModelReset from '@/components/backoffice/Dropdowns/ModelReset.vue';
 import ManufacturerReset from '@/components/backoffice/Dropdowns/ManufacturerReset.vue';
+import DocumentReset from '@/components/backoffice/Document/DocumentReset.vue';
 </script>
 
 <template>
@@ -16,6 +17,6 @@ import ManufacturerReset from '@/components/backoffice/Dropdowns/ManufacturerRes
         <TicketCostReset />
         <ModelReset />
         <ManufacturerReset />
-
+        <DocumentReset />
     </div>
 </template>
