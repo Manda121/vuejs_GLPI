@@ -50,7 +50,7 @@ export default class Document {
       // moveUploadedDocument() et provoque "Invalid file type".
       // Fix : utiliser une clé FormData aléatoire suffisamment longue (>23 chars),
       // et déclarer _filename dans le manifest pour que GLPI lie correctement les deux.
-      const uploadKey = `filename${Date.now()}${Math.floor(Math.random() * 1e6)}[]`;
+      const uploadKey = 'filename[]';
       const documentName = name || file.name;
 
       // 1. Manifest avec _filename déclaré (format attendu par l'API REST GLPI)

@@ -10,7 +10,11 @@ const ticket_detail = ref(null);
 
 async function getAllTickets() {
     try {
-        tickets.value = await Ticket.getAll();
+        tickets.value = await Ticket.getAll(true);
+
+        for (const ticket of tickets.value) {
+            console.log('item: ', ticket.items);
+        }
         // console.log('tickets: ', tickets.value);
     } catch (err) {
         console.error("Erreur lors de la récupération des tickets :", err);
@@ -39,15 +43,19 @@ onMounted(() => {
             </thead>
             <tbody>
                 <tr v-for="ticket in tickets" :key="ticket.id">
-                    <th @click="ticket_detail = ticket.id">{{ ticket.id }}</th>
-                    <th @click="ticket_detail = ticket.id">{{ ticket.type }}</th>
-                    <th @click="ticket_detail = ticket.id">{{ ticket.name }}</th>
-                    <th @click="ticket_detail = ticket.id">{{ ticket.content }}</th>
-                    <th @click="ticket_detail = ticket.id">{{ ticket.status }}</th>
-                    <th @click="ticket_detail = ticket.id">{{ ticket.priority }}</th>
-                    <th @click="ticket_detail = ticket.id" v-for="item in ticket.items" :key="item.id">
-                        {{ item.itemtype }} - {{ item.items_id }}
-                    </th>
+                    <td @click="ticket_detail = ticket.id">{{ ticket.id }}</td>
+                    <td @click="ticket_detail = ticket.id">{{ ticket.type }}</td>
+                    <td @click="ticket_detail = ticket.id">{{ ticket.name }}</td>
+                    <td @click="ticket_detail = ticket.id">{{ ticket.content }}</td>
+                    <td @click="ticket_detail = ticket.id">{{ ticket.status }}</td>
+                    <td @click="ticket_detail = ticket.id">{{ ticket.priority }}</td>
+                    <td @click="ticket_detail = ticket.id">
+                        <ul>
+                            <li  v-for="item in ticket.items" :key="item.id">
+                                {{ item.itemtype }} (id: {{ item.items_id }} )
+                            </li>
+                        </ul>
+                    </td>
                 </tr>
             </tbody>
         </table>

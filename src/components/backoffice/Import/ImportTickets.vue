@@ -58,8 +58,17 @@ function parseCsvLine(line) {
 
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
+    const nextCh = line[i + 1];
+
     if (ch === '"') {
-      inQuotes = !inQuotes;
+      // Si on rencontre "" à l'intérieur d'une zone de guillemets, c'est un guillemet échappé
+      if (inQuotes && nextCh === '"') {
+        current += '"';
+        i++; // On saute le deuxième guillemet
+      } else {
+        // Sinon, on bascule l'état de la zone de texte entre guillemets
+        inQuotes = !inQuotes;
+      }
     } else if (ch === ',' && !inQuotes) {
       result.push(current.trim());
       current = '';
@@ -104,16 +113,21 @@ function onFileChange(event) {
  */
 function parseItems(itemsStr) {
   if (!itemsStr) return [];
+  
+  // 1. Tentative de parse JSON standard (qui fonctionnera grâce au correctif ci-dessus)
   try {
     return JSON.parse(itemsStr);
   } catch {
-    // Tenter un nettoyage en cas de guillemets échappés
-    try {
-      const cleaned = itemsStr.replace(/""/g, '"');
-      return JSON.parse(cleaned);
-    } catch {
-      return [];
+    // 2. Système de secours si la chaîne est brute (ex: [PC-ADM-001, MN-FORM-002])
+    let cleaned = itemsStr.trim();
+    if (cleaned.startsWith('[') && cleaned.endsWith(']')) {
+      cleaned = cleaned.slice(1, -1); // Enlever les crochets [ et ]
+      if (!cleaned.trim()) return [];
+      
+      // Séparer par les virgules et nettoyer les guillemets résiduels ou espaces
+      return cleaned.split(',').map(item => item.replace(/["']/g, '').trim());
     }
+    return [];
   }
 }
 
