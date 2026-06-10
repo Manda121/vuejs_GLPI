@@ -1,28 +1,10 @@
 
 <script setup>
-import { ref, reactive, onMounted, computed, watch } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import Ticket from '../../../models/Assistances/Ticket.js';
 import Item_Ticket from '../../../models/Assistances/Item_Ticket.js';
 
-const props = defineProps({
-  modelValue: { type: Boolean, default: false }
-});
-const emit = defineEmits(['update:modelValue']);
-
-const ticket_create = computed({
-  get() {
-    return props.modelValue;
-  },
-  set(val) {
-    emit('update:modelValue', val);
-  }
-});
-
-const isPopup = computed(() => typeof props.modelValue === 'boolean');
-
-watch(() => props.modelValue, (v) => {
-  console.log('CreateTicket modelValue changed:', v);
-});
+const ticket_create = defineModel();
 
 // Données du ticket
 const ticketData = reactive({

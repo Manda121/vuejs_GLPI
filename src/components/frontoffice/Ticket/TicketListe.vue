@@ -58,20 +58,20 @@ function ShowCreateTicket() {
     <CreateTicket v-if="ticket_create" v-model="ticket_create" />
     <div>
         <div class="card">
-            <div>
+            <div class="nouveau">
                 <h3>Nouveau</h3>
                 <ul>
                     <li v-for="ticket in tickets_nouveau" @click="ticket_detail = ticket.id">{{ ticket.name }} ({{ ticket.id }})</li>
                 </ul>
                 <button @click="ShowCreateTicket">ajouter</button>
             </div>
-            <div>
+            <div class="in-progress">
                 <h3>In progress</h3>
                 <ul>
                     <li v-for="ticket in tickets_in_progress" @click="ticket_detail = ticket.id">{{ ticket.name }} ({{ ticket.id }})</li>
                 </ul>
             </div>
-            <div>
+            <div class="terminate">
                 <h3>Terminé</h3>
                 <ul>
                     <li v-for="ticket in tickets_termine" @click="ticket_detail = ticket.id">{{ ticket.name }} ({{ ticket.id }})</li>
@@ -122,5 +122,24 @@ function ShowCreateTicket() {
     display: flex;
     gap: 2rem;
     margin-bottom: 2rem;
+}
+
+.nouveau, .in-progress, .terminate {
+    flex: 1;
+    border: 1px solid #ccc;
+    padding: 1rem;
+    border-radius: 5px;
+}
+
+.nouveau {
+    background-color: #f9f9f9;
+}
+
+.in-progress {
+    background-color: #fff9e6;
+}
+
+.terminate {
+    background-color: #e6ffe6;
 }
 </style>
