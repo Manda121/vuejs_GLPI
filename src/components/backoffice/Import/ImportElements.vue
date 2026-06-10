@@ -1,23 +1,25 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { Global } from '@/models/Assets/Global';
 
-const fileInput = ref(null);
-const csvRows = ref([]);
-const headers = ref([]);
-const importing = ref(false);
-const progress = ref(0);
-const results = ref({ created: 0, skipped: 0, errors: [] });
-const importDone = ref(false);
+const runSignal = defineModel('runSignal');
+const emit = defineEmits(['done']);
+const isRunning = ref(false);
 
-/**
- * Parse le fichier CSV sélectionné et affiche un aperçu
- */
+const fileInput  = ref(null);
+const csvRows    = ref([]);
+const headers    = ref([]);
+const progress   = ref(0);
+const results    = ref({ created: 0, skipped: 0, errors: [] });
+const importDone = ref(false);
+const hasFile    = ref(false);
+
 function onFileChange(event) {
   const file = event.target.files[0];
-  if (!file) return;
+  if (!file) { hasFile.value = false; return; }
 
   importDone.value = false;
+  hasFile.value = true;
   results.value = { created: 0, skipped: 0, errors: [] };
 
   const reader = new FileReader();
@@ -32,30 +34,27 @@ function onFileChange(event) {
     for (let i = 1; i < lines.length; i++) {
       const values = lines[i].split(',').map(v => v.trim());
       const row = {};
-      headers.value.forEach((h, idx) => {
-        row[h] = values[idx] || '';
-      });
+      headers.value.forEach((h, idx) => { row[h] = values[idx] || ''; });
       csvRows.value.push(row);
     }
   };
   reader.readAsText(file, 'UTF-8');
 }
 
-/**
- * Lance l'import en vérifiant les doublons pour chaque ligne
- */
-async function startImport() {
-  if (csvRows.value.length === 0) return;
+async function runImport() {
+  if (csvRows.value.length === 0) {
+    emit('done', false);
+    return;
+  }
 
-  importing.value = true;
   importDone.value = false;
   progress.value = 0;
   results.value = { created: 0, skipped: 0, errors: [] };
+  let success = true;
 
   for (let i = 0; i < csvRows.value.length; i++) {
     const row = csvRows.value[i];
     try {
-      // Vérification des doublons par nom
       const existing = await Global.findByName(row.Name);
       if (existing) {
         results.value.skipped++;
@@ -65,56 +64,83 @@ async function startImport() {
       }
     } catch (error) {
       results.value.errors.push(`Ligne ${i + 1} (${row.Name}) : ${error.message || error}`);
+      success = false;
     }
     progress.value = Math.round(((i + 1) / csvRows.value.length) * 100);
   }
 
-  importing.value = false;
   importDone.value = true;
+  emit('done', success && results.value.errors.length === 0);
 }
+
+watch(runSignal, async (newValue, oldValue) => {
+  if (newValue === oldValue || !newValue) return;
+  if (isRunning.value) return;
+
+  isRunning.value = true;
+  try {
+    await runImport();
+  } finally {
+    isRunning.value = false;
+  }
+});
 </script>
 
 <template>
   <div class="import-section">
-    <h3>Import des Éléments (Matériels)</h3>
-    <p class="import-desc">
-      Format attendu : <code>Name, Status, Location, Manufacturer, Item_Type, Model, Inventory_Number, User</code>
-    </p>
+    <div class="import-section__header">
+      <span class="step-badge">1</span>
+      <div>
+        <h3>Éléments (matériels)</h3>
+        <p class="import-desc">
+          Format : <code>Name, Status, Location, Manufacturer, Item_Type, Model, Inventory_Number, User</code>
+        </p>
+      </div>
+    </div>
 
     <div class="file-upload">
       <label class="file-label">
-        <input type="file" accept=".csv" @change="onFileChange" ref="fileInput" />
-        <span class="file-btn">📂 Choisir un fichier CSV</span>
+        <input
+          type="file"
+          accept=".csv"
+          @change="onFileChange"
+          ref="fileInput"
+          :disabled="isRunning"
+        />
+        <span class="file-btn" :class="{ 'file-btn--chosen': hasFile }">
+          {{ hasFile ? `✔ ${csvRows.length} ligne(s) chargée(s)` : '📂 Choisir un fichier CSV' }}
+        </span>
       </label>
     </div>
 
     <!-- Aperçu -->
-    <div v-if="csvRows.length > 0" class="preview-section">
-      <h4>Aperçu ({{ csvRows.length }} lignes)</h4>
+    <div v-if="csvRows.length > 0 && !isRunning && !importDone" class="preview-section">
+      <p class="preview-count">Aperçu — {{ csvRows.length }} ligne(s)</p>
       <div class="table-wrapper">
         <table class="preview-table">
           <thead>
-            <tr>
-              <th v-for="h in headers" :key="h">{{ h }}</th>
-            </tr>
+            <tr><th v-for="h in headers" :key="h">{{ h }}</th></tr>
           </thead>
           <tbody>
-            <tr v-for="(row, idx) in csvRows" :key="idx">
+            <tr v-for="(row, idx) in csvRows.slice(0, 5)" :key="idx">
               <td v-for="h in headers" :key="h">{{ row[h] }}</td>
+            </tr>
+            <tr v-if="csvRows.length > 5">
+              <td :colspan="headers.length" class="preview-more">
+                … et {{ csvRows.length - 5 }} autre(s) ligne(s)
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
-
-      <button class="btn-import" @click="startImport" :disabled="importing">
-        {{ importing ? 'Import en cours...' : '🚀 Lancer l\'import' }}
-      </button>
     </div>
 
     <!-- Barre de progression -->
-    <div v-if="importing || importDone" class="progress-section">
+    <div v-if="isRunning || importDone" class="progress-section">
       <div class="progress-bar-track">
-        <div class="progress-bar-fill" :style="{ width: progress + '%' }">{{ progress }}%</div>
+        <div class="progress-bar-fill" :style="{ width: progress + '%' }">
+          {{ progress }}%
+        </div>
       </div>
     </div>
 
@@ -137,68 +163,86 @@ async function startImport() {
   padding: 1.5rem;
 }
 
+.import-section__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #6366f1;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.import-section__header h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
 .import-desc {
   color: #6b7280;
-  font-size: 0.9rem;
-  margin-bottom: 1rem;
+  font-size: 0.82rem;
+  margin: 0;
 }
 
 .import-desc code {
   background: #f3f4f6;
-  padding: 2px 6px;
+  padding: 1px 5px;
   border-radius: 4px;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
 }
 
-.file-upload {
-  margin-bottom: 1.5rem;
-}
+/* ── Upload ── */
+.file-upload { margin-bottom: 1rem; }
 
-.file-label input[type="file"] {
-  display: none;
-}
+.file-label input[type="file"] { display: none; }
 
 .file-btn {
   display: inline-block;
-  padding: 0.6rem 1.2rem;
+  padding: 0.55rem 1.1rem;
   background: linear-gradient(135deg, #6366f1, #8b5cf6);
   color: white;
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
+  font-size: 0.875rem;
   transition: all 0.2s ease;
 }
 
-.file-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+.file-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99,102,241,0.35); }
+
+.file-btn--chosen {
+  background: linear-gradient(135deg, #10b981, #059669);
 }
 
-.preview-section {
-  margin-top: 1rem;
-}
-
-.preview-section h4 {
-  margin-bottom: 0.75rem;
-  color: #374151;
-}
+/* ── Aperçu ── */
+.preview-count { font-size: 0.82rem; color: #6b7280; margin: 0 0 0.5rem; }
 
 .table-wrapper {
   overflow-x: auto;
   border-radius: 8px;
   border: 1px solid #e5e7eb;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
 }
 
-.preview-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.85rem;
-}
+.preview-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 
 .preview-table th {
   background: #f8fafc;
-  padding: 0.6rem 0.8rem;
+  padding: 0.5rem 0.7rem;
   text-align: left;
   font-weight: 600;
   color: #374151;
@@ -207,95 +251,63 @@ async function startImport() {
 }
 
 .preview-table td {
-  padding: 0.5rem 0.8rem;
+  padding: 0.45rem 0.7rem;
   border-bottom: 1px solid #f3f4f6;
   color: #4b5563;
 }
 
-.preview-table tr:hover td {
-  background: #f9fafb;
+.preview-table tr:hover td { background: #f9fafb; }
+
+.preview-more {
+  text-align: center;
+  color: #9ca3af;
+  font-style: italic;
+  padding: 0.5rem;
 }
 
-.btn-import {
-  padding: 0.7rem 1.5rem;
-  background: linear-gradient(135deg, #10b981, #059669);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-import:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
-}
-
-.btn-import:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.progress-section {
-  margin-top: 1.5rem;
-}
+/* ── Progression ── */
+.progress-section { margin-top: 0.75rem; }
 
 .progress-bar-track {
   width: 100%;
-  height: 28px;
+  height: 26px;
   background: #e5e7eb;
-  border-radius: 14px;
+  border-radius: 13px;
   overflow: hidden;
 }
 
 .progress-bar-fill {
   height: 100%;
   background: linear-gradient(90deg, #6366f1, #8b5cf6);
-  border-radius: 14px;
+  border-radius: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   transition: width 0.3s ease;
-  min-width: 40px;
+  min-width: 36px;
 }
 
-.results-section {
-  margin-top: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
+/* ── Résultats ── */
+.results-section { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
 
 .result-item {
-  padding: 0.6rem 1rem;
+  padding: 0.55rem 0.9rem;
   border-radius: 8px;
   font-weight: 500;
+  font-size: 0.875rem;
 }
 
-.result-success {
-  background: #ecfdf5;
-  color: #065f46;
-}
-
-.result-skip {
-  background: #fffbeb;
-  color: #92400e;
-}
-
-.result-error {
-  background: #fef2f2;
-  color: #991b1b;
-}
+.result-success { background: #ecfdf5; color: #065f46; }
+.result-skip    { background: #fffbeb; color: #92400e; }
+.result-error   { background: #fef2f2; color: #991b1b; }
 
 .result-error ul {
-  margin-top: 0.5rem;
-  padding-left: 1.5rem;
+  margin-top: 0.4rem;
+  padding-left: 1.25rem;
   font-weight: 400;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 </style>

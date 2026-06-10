@@ -79,4 +79,53 @@ export default class Document_Item {
       return [];
     }
   }
+
+  /**
+   * Récupère la totalité des liaisons Document_Item via l'API REST.
+   * @returns {Promise<Document_Item[]>}
+   */
+  static async getAll() {
+    try {
+      const response = await apirest.get('/Document_Item');
+      const raw = Array.isArray(response) ? response : (response.data || []);
+      return raw.map(d => new Document_Item(d));
+    } catch (error) {
+      console.error('Erreur lors de la récupération de toutes les liaisons (Document_Item.getAll) :', error);
+      return [];
+    }
+  }
+
+  /**
+   * Supprime une liaison Document_Item spécifique par son ID.
+   * @param {number} id - L'identifiant de la liaison à supprimer
+   * @returns {Promise<boolean>}
+   */
+  static async delete(id) {
+    try {
+      await apirest.delete(`/Document_Item/${id}`);
+      return true;
+    } catch (error) {
+      console.error(`Erreur lors de la suppression de la liaison Document_Item ID ${id} :`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Réinitialise (efface) toutes les liaisons Document_Item une par une.
+   * @param {Function} [onProgress] - Callback optionnel pour suivre la progression du traitement
+   */
+  static async resetAll(onProgress = null) {
+    const items = await this.getAll();
+    let current = 0;
+    for (const item of items) {
+      try {
+        await this.delete(item.id);
+      } catch (err) {
+        console.error(`Échec de la suppression de la liaison ${item.id}`);
+      }
+      current++;
+      if (onProgress) onProgress(current, items.length);
+    }
+    return items.length;
+  }
 }

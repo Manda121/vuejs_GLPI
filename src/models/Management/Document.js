@@ -50,7 +50,7 @@ export default class Document {
       // moveUploadedDocument() et provoque "Invalid file type".
       // Fix : utiliser une clé FormData aléatoire suffisamment longue (>23 chars),
       // et déclarer _filename dans le manifest pour que GLPI lie correctement les deux.
-      const uploadKey = `filename${Date.now()}${Math.floor(Math.random() * 1e6)}[]`;
+      const uploadKey = 'filename[]';
       const documentName = name || file.name;
 
       // 1. Manifest avec _filename déclaré (format attendu par l'API REST GLPI)
@@ -163,5 +163,47 @@ export default class Document {
       console.error(`Erreur lors de la récupération du document ID ${id} :`, error);
       throw error;
     }
+  }
+
+  /**
+   * Supprime définitivement un document par son ID (Purge).
+   * @param {number} id - L'identifiant du document à supprimer
+   * @param {boolean} [forcePurge=true] - True pour effacer complètement du serveur
+   * @returns {Promise<boolean>}
+   */
+  /**
+   * Supprime définitivement un document par son ID (Purge le fichier et l'entrée).
+   * @param {number} id - L'identifiant du document
+   * @param {boolean} [forcePurge=true] - True pour effacer le fichier physique du serveur GLPI
+   * @returns {Promise<boolean>}
+   */
+  static async delete(id, forcePurge = true) {
+    try {
+      const queryParam = forcePurge ? '?force_purge=true' : '';
+      await apirest.delete(`/Document/${id}${queryParam}`);
+      return true;
+    } catch (error) {
+      console.error(`Erreur lors de la suppression du document ID ${id} :`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Réinitialise (efface et purge) tous les documents un par un.
+   * @param {Function} [onProgress] - Callback optionnel pour suivre la progression du traitement
+   */
+  static async resetAll(onProgress = null) {
+    const documents = await this.getAll();
+    let current = 0;
+    for (const doc of documents) {
+      try {
+        await this.delete(doc.id, true);
+      } catch (err) {
+        console.error(`Échec de la suppression du document ${doc.id}`);
+      }
+      current++;
+      if (onProgress) onProgress(current, documents.length);
+    }
+    return documents.length;
   }
 }
