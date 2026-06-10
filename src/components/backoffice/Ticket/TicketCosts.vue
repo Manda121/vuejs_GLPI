@@ -25,7 +25,7 @@
         </div>
         <div class="cost-item total">
           <span class="label">Total:</span>
-          <span class="value">{{ cost.cost_time + cost.cost_fixed + cost.cost_material }} €</span>
+          <span class="value">{{ parseFloat(cost.cost_time) + parseFloat(cost.cost_fixed) + parseFloat(cost.cost_material) }} €</span>
         </div>
       </div>
       <div class="cost-dates" v-if="cost.date_begin">

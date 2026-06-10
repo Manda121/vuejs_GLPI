@@ -35,6 +35,24 @@ export default class Cost {
   }
 
   /**
+   * Récupère tous les coûts associés à un ticket spécifique (Via la sous-ressource GLPI)
+   * @param {number} id_ticket - L'identifiant du ticket
+   * @returns {Promise<Cost[]>}
+   */
+  static async getByTicketId(id_ticket) {
+    try {
+      // Interroge l'endpoint de sous-ressource de GLPI : /Ticket/{id}/TicketCost
+      const response = await apirest.get(`/Ticket/${id_ticket}/TicketCost`);
+      const costBruts = Array.isArray(response) ? response : (response.data || []);
+
+      return costBruts.map(costData => new Cost(costData));
+    } catch (error) {
+      console.error(`Erreur lors de la récupération des coûts pour le ticket ID ${id_ticket} :`, error);
+      return [];
+    }
+  }
+
+  /**
    * Crée un coût de ticket dans GLPI
    * @param {Object} data - { tickets_id, actiontime, cost_time, cost_fixed }
    * @returns {Cost}
