@@ -9,6 +9,7 @@ import Dashboard from '@/views/backoffice/Dashboard.vue/Dashboard.vue'
 import Reinitialisation from '@/views/backoffice/Dashboard.vue/Reinitialisation.vue'
 import ImportData from '@/views/backoffice/Import/ImportData.vue'
 import ImportImage from '@/views/backoffice/Import/ImportImage.vue'
+import ListeTicketFO from '@/views/frontoffice/Ticket/ListeTicket.vue'
 
 const routes = [
   {
@@ -24,6 +25,11 @@ const routes = [
         path: 'tickets/create',
         name: 'CreateTicket',
         component: CreateTicket
+      },
+      {
+        path: 'tickets',
+        name: 'ListeTicketFO',
+        component: ListeTicketFO
       },
       {
         path: '',

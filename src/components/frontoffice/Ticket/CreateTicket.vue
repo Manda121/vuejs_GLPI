@@ -1,113 +1,10 @@
-<template>
-  <div class="create-ticket-container">
-    <h2>Créer un nouveau Ticket</h2>
-
-    <form @submit.prevent="submitTicket" class="ticket-form">
-      <!-- Titre -->
-      <div class="form-group">
-        <label for="name">Titre :</label>
-        <input type="text" id="name" v-model="ticketData.name" required />
-      </div>
-
-      <!-- Type -->
-      <div class="form-group">
-        <label for="type">Type :</label>
-        <select id="type" v-model="ticketData.type">
-          <option :value="1">Incident</option>
-          <option :value="2">Demande</option>
-        </select>
-      </div>
-
-      <!-- Status -->
-      <div class="form-group">
-        <label for="status">Statut :</label>
-        <select id="status" v-model="ticketData.status">
-          <option :value="1">Nouveau</option>
-          <option :value="2">En cours (Attribué)</option>
-          <option :value="3">En cours (Planifié)</option>
-          <option :value="4">En attente</option>
-          <option :value="5">Résolu</option>
-          <option :value="6">Clos</option>
-        </select>
-      </div>
-
-      <!-- Priorité -->
-      <div class="form-group">
-        <label for="priority">Priorité :</label>
-        <select id="priority" v-model="ticketData.priority">
-          <option :value="1">Très basse</option>
-          <option :value="2">Basse</option>
-          <option :value="3">Moyenne</option>
-          <option :value="4">Haute</option>
-          <option :value="5">Très haute</option>
-        </select>
-      </div>
-
-      <!-- Description -->
-      <div class="form-group">
-        <label for="content">Description :</label>
-        <textarea id="content" v-model="ticketData.content" rows="5" required></textarea>
-      </div>
-
-      <hr />
-
-      <!-- Section Sélection d'éléments -->
-      <div class="form-group">
-        <h3>Associer des éléments</h3>
-
-        <label for="itemtype">Type de matériel :</label>
-        <select id="itemtype" v-model="selectedItemType" @change="loadAvailableItems">
-          <option value="" disabled>Sélectionner un type</option>
-          <option v-for="(label, key) in materialTypes" :key="key" :value="key">
-            {{ label }}
-          </option>
-        </select>
-
-        <div class="items-selection" v-if="selectedItemType && availableItems.length > 0">
-          <label for="item-to-add">Élément à associer :</label>
-          <br />
-          <select id="item-to-add" v-model="selectedItemToAdd"
-            style="width: 70%; display: inline-block; margin-right: 10px;">
-            <option value="" disabled>Sélectionner un élément</option>
-            <option v-for="item in availableItems" :key="item.id" :value="item.id">
-              {{ item.name || `ID: ${item.id}` }}
-            </option>
-          </select>
-          <button type="button" @click="addItemToTicket" class="submit-btn" style="margin-top: 0; padding: 10px;"
-            :disabled="!selectedItemToAdd">
-            Ajouter
-          </button>
-        </div>
-        <div v-else-if="selectedItemType">
-          <p>Aucun élément disponible trouvé pour ce type de matériel.</p>
-        </div>
-
-        <div v-if="ticketData.items.length > 0" class="selected-items">
-          <h4>Éléments sélectionnés :</h4>
-          <ul>
-            <li v-for="(item, index) in ticketData.items" :key="item.itemtype + '-' + item.items_id">
-              {{ item.typeLabel || item.itemtype }} - {{ item.name || `ID: ${item.items_id}` }}
-              <button type="button" @click="removeItem(index)"
-                style="margin-left: 10px; color: red; cursor: pointer; border: none; background: none; font-weight: bold;">X</button>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <button type="submit" :disabled="isSubmitting" class="submit-btn">
-        {{ isSubmitting ? 'Création en cours...' : 'Créer le ticket' }}
-      </button>
-
-      <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
-      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-    </form>
-  </div>
-</template>
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
 import Ticket from '../../../models/Assistances/Ticket.js';
 import Item_Ticket from '../../../models/Assistances/Item_Ticket.js';
+
+const ticket_create = defineModel();
 
 // Données du ticket
 const ticketData = reactive({
@@ -220,6 +117,113 @@ const submitTicket = async () => {
   }
 };
 </script>
+
+<template>
+  <div class="create-ticket-container">
+    <button v-if="ticket_create" @click="ticket_create = false">X</button>
+    <h2>Créer un nouveau Ticket</h2>
+
+    <form @submit.prevent="submitTicket" class="ticket-form">
+      <!-- Titre -->
+      <div class="form-group">
+        <label for="name">Titre :</label>
+        <input type="text" id="name" v-model="ticketData.name" required />
+      </div>
+
+      <!-- Type -->
+      <div class="form-group">
+        <label for="type">Type :</label>
+        <select id="type" v-model="ticketData.type">
+          <option :value="1">Incident</option>
+          <option :value="2">Demande</option>
+        </select>
+      </div>
+
+      <!-- Status -->
+      <div class="form-group">
+        <label for="status">Statut :</label>
+        <select id="status" v-model="ticketData.status">
+          <option :value="1">Nouveau</option>
+          <option :value="2">En cours (Attribué)</option>
+          <option :value="3">En cours (Planifié)</option>
+          <option :value="4">En attente</option>
+          <option :value="5">Résolu</option>
+          <option :value="6">Clos</option>
+        </select>
+      </div>
+
+      <!-- Priorité -->
+      <div class="form-group">
+        <label for="priority">Priorité :</label>
+        <select id="priority" v-model="ticketData.priority">
+          <option :value="1">Très basse</option>
+          <option :value="2">Basse</option>
+          <option :value="3">Moyenne</option>
+          <option :value="4">Haute</option>
+          <option :value="5">Très haute</option>
+        </select>
+      </div>
+
+      <!-- Description -->
+      <div class="form-group">
+        <label for="content">Description :</label>
+        <textarea id="content" v-model="ticketData.content" rows="5" required></textarea>
+      </div>
+
+      <hr />
+
+      <!-- Section Sélection d'éléments -->
+      <div class="form-group">
+        <h3>Associer des éléments</h3>
+
+        <label for="itemtype">Type de matériel :</label>
+        <select id="itemtype" v-model="selectedItemType" @change="loadAvailableItems">
+          <option value="" disabled>Sélectionner un type</option>
+          <option v-for="(label, key) in materialTypes" :key="key" :value="key">
+            {{ label }}
+          </option>
+        </select>
+
+        <div class="items-selection" v-if="selectedItemType && availableItems.length > 0">
+          <label for="item-to-add">Élément à associer :</label>
+          <br />
+          <select id="item-to-add" v-model="selectedItemToAdd"
+            style="width: 70%; display: inline-block; margin-right: 10px;">
+            <option value="" disabled>Sélectionner un élément</option>
+            <option v-for="item in availableItems" :key="item.id" :value="item.id">
+              {{ item.name || `ID: ${item.id}` }}
+            </option>
+          </select>
+          <button type="button" @click="addItemToTicket" class="submit-btn" style="margin-top: 0; padding: 10px;"
+            :disabled="!selectedItemToAdd">
+            Ajouter
+          </button>
+        </div>
+        <div v-else-if="selectedItemType">
+          <p>Aucun élément disponible trouvé pour ce type de matériel.</p>
+        </div>
+
+        <div v-if="ticketData.items.length > 0" class="selected-items">
+          <h4>Éléments sélectionnés :</h4>
+          <ul>
+            <li v-for="(item, index) in ticketData.items" :key="item.itemtype + '-' + item.items_id">
+              {{ item.typeLabel || item.itemtype }} - {{ item.name || `ID: ${item.items_id}` }}
+              <button type="button" @click="removeItem(index)"
+                style="margin-left: 10px; color: red; cursor: pointer; border: none; background: none; font-weight: bold;">X</button>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <button type="submit" :disabled="isSubmitting" class="submit-btn">
+        {{ isSubmitting ? 'Création en cours...' : 'Créer le ticket' }}
+      </button>
+
+      <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
+      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+    </form>
+  </div>
+</template>
 
 <style scoped>
 .create-ticket-container {

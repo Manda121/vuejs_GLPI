@@ -1,5 +1,6 @@
 <template>
   <div class="ticket-card-container">
+    <button @click="id_ticket = null">X</button>
     <div v-if="loading" class="main-loading">Chargement de la fiche ticket...</div>
     <div v-else-if="error" class="error-box">{{ error }}</div>
     
@@ -49,23 +50,18 @@ import Ticket from '@/models/Assistances/Ticket.js'; // Ajustez le chemin
 import TicketItems from './TicketItems.vue';
 import TicketCosts from './TicketCosts.vue';
 
-const props = defineProps({
-  id_ticket: {
-    type: [Number, String],
-    required: true
-  }
-});
+const id_ticket = defineModel();
 
 const ticket = ref(null);
 const loading = ref(true);
 const error = ref(null);
 
 const loadFullTicketData = async () => {
-  if (!props.id_ticket) return;
+  if (!id_ticket) return;
   try {
     loading.value = true;
     error.value = null;
-    ticket.value = await Ticket.getById(props.id_ticket);
+    ticket.value = await Ticket.getById(parseFloat(id_ticket.value));
   } catch (err) {
     console.error("Erreur fiche complète ticket:", err);
     error.value = "Impossible de récupérer les détails complets de ce ticket.";
@@ -83,7 +79,7 @@ const formatDate = (dateString) => {
 };
 
 onMounted(loadFullTicketData);
-watch(() => props.id_ticket, loadFullTicketData);
+watch(() => id_ticket, loadFullTicketData);
 </script>
 
 <style scoped>

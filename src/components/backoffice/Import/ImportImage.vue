@@ -8,13 +8,13 @@ const runSignal = defineModel('runSignal');
 const emit = defineEmits(['done']);
 const isRunning = ref(false);
 
-const fileInput    = ref(null);
-const zipFile      = ref(null);
-const isDragging   = ref(false);
-const importDone   = ref(false);
-const results      = ref([]);
-const totalCount   = ref(0);
-const doneCount    = ref(0);
+const fileInput  = ref(null);
+const zipFile    = ref(null);
+const isDragging = ref(false);
+const importDone = ref(false);
+const results    = ref([]);
+const totalCount = ref(0);
+const doneCount  = ref(0);
 
 const progressPercent = computed(() =>
   totalCount.value === 0 ? 0 : Math.round((doneCount.value / totalCount.value) * 100)
@@ -41,7 +41,7 @@ function clearFile() {
 }
 
 function clearResults() {
-  results.value   = [];
+  results.value    = [];
   totalCount.value = 0;
   doneCount.value  = 0;
   importDone.value = false;
@@ -83,8 +83,8 @@ async function runImport() {
     const allElements = await Global.getAll(false);
 
     for (const { relativePath, zipEntry } of imageEntries) {
-      const filename    = relativePath.split('/').pop();
-      const elementName = filename.replace(/\.[^.]+$/, '');
+      const originalFilename = relativePath.split('/').pop();
+      const elementName      = originalFilename.replace(/\.[^.]+$/, '');
 
       const normalizedSearch = elementName.trim().toLowerCase();
       const element = allElements.find(
@@ -93,30 +93,35 @@ async function runImport() {
 
       if (!element) {
         results.value.push({
-          filename,
-          status: 'skipped',
-          message: `Aucun élément nommé "${elementName}" trouvé dans GLPI.`,
+          filename: originalFilename,
+          status:   'skipped',
+          message:  `Aucun élément nommé "${elementName}" trouvé dans GLPI.`,
         });
         doneCount.value++;
         continue;
       }
 
       try {
+        // arraybuffer garantit l'intégrité binaire (async('blob') peut corrompre PNG/GIF)
         const arrayBuffer = await zipEntry.async('arraybuffer');
-        const file = Document.buildFileFromBlob(new Blob([arrayBuffer]), filename);
+
+        // buildFileFromBuffer détecte le vrai format via magic bytes et corrige
+        // l'extension si nécessaire — GLPI valide la cohérence extension/contenu
+        const file = await Document.buildFileFromBuffer(arrayBuffer, originalFilename);
+
         await Document.importFromElement(element, file);
 
         results.value.push({
-          filename,
-          status: 'success',
-          message: `Associé à "${element.name}" (${element._itemtype} #${element.id})`,
+          filename: file.name,
+          status:   'success',
+          message:  `Associé à "${element.name}" (${element._itemtype} #${element.id})`,
         });
       } catch (err) {
-        console.error(`Erreur pour "${filename}" :`, err);
+        console.error(`Erreur pour "${originalFilename}" :`, err);
         results.value.push({
-          filename,
-          status: 'error',
-          message: err?.response?.data?.message || err.message || 'Erreur inconnue',
+          filename: originalFilename,
+          status:   'error',
+          message:  err?.response?.data?.message || err.message || 'Erreur inconnue',
         });
       }
 
@@ -126,8 +131,8 @@ async function runImport() {
     console.error('Erreur critique lors de la lecture du ZIP :', err);
     results.value.push({
       filename: zipFile.value.name,
-      status: 'error',
-      message: 'Impossible de lire le fichier ZIP : ' + err.message,
+      status:   'error',
+      message:  'Impossible de lire le fichier ZIP : ' + err.message,
     });
   } finally {
     importDone.value = true;
@@ -135,10 +140,10 @@ async function runImport() {
   }
 }
 
+// Déclenché par le bouton global du parent (ImportData.vue)
 watch(runSignal, async (newValue, oldValue) => {
   if (newValue === oldValue || !newValue) return;
   if (isRunning.value) return;
-
   isRunning.value = true;
   try {
     await runImport();
@@ -199,7 +204,7 @@ watch(runSignal, async (newValue, oldValue) => {
       </template>
     </div>
 
-    <!-- Barre de progression -->
+    <!-- Barre de progression (visible dès que l'import démarre ou est terminé) -->
     <div v-if="isRunning || importDone" class="progress-section">
       <div class="progress-bar-track">
         <div class="progress-bar-fill" :style="{ width: progressPercent + '%' }"></div>

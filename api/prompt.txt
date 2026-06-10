@@ -1,0 +1,5 @@
+dans la liste de ticket, les tickets sont groupees par status: on utilise seulement les 3 status actuelles.
+ce qu on vas faire c est d ajouter la fonctionnalite suivant: on peut faire un drag and drop d un ticket d un status a l autre,
+pour modifier son status. voila comment ca vas marcher: creer moi une fonction dans la classe ticket: 
+Update(ticket): l id du ticket a update sera l id du ticket dans le parametre (ce ticket sera le ticket qu on va dragger et dropper).
+pour changer d un statu a un statu en cour: si il n a pas de team, il faut afficher 
