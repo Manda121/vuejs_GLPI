@@ -42,7 +42,7 @@ export default class Cost {
   static async getByTicketId(id_ticket) {
     try {
       // Interroge l'endpoint de sous-ressource de GLPI : /Ticket/{id}/TicketCost
-      const response = await apirest.get(`/Ticket/${id_ticket}/TicketCost`);
+      const response = await api.get(`/Assistance/Ticket/${id_ticket}/Cost`);
       const costBruts = Array.isArray(response) ? response : (response.data || []);
 
       return costBruts.map(costData => new Cost(costData));

@@ -127,9 +127,9 @@ function ShowCreateTicket() {
 
         <div class="card" :class="{ 'is-loading': loading }">
             
-            <div class="kanban-column" :style="{ backgroundColor: getKanbanInfo(1).couleur }">
-                <h3>{{ getKanbanInfo(1).titre }}</h3>
-
+            <div class="kanban-column" :style="{ backgroundColor: getKanbanInfo(1).couleur ? getKanbanInfo(1).couleur : 'blue' }">
+                <h3>{{ getKanbanInfo(1).titre }} <span class="badge">{{ tickets_nouveau.length }}</span> </h3>
+                
                 <draggable 
                     v-model="tickets_nouveau" 
                     group="tickets" 
@@ -148,8 +148,8 @@ function ShowCreateTicket() {
                 <button @click="ShowCreateTicket" class="btn-add" :disabled="loading">ajouter</button>
             </div>
 
-            <div class="kanban-column" :style="{ backgroundColor: getKanbanInfo(2).couleur }">
-                <h3>{{ getKanbanInfo(2).titre }}</h3>
+            <div class="kanban-column" :style="{ backgroundColor: getKanbanInfo(2).couleur ? getKanbanInfo(2).couleur : 'orange' }">
+                <h3>{{ getKanbanInfo(2).titre }} <span class="badge">{{ tickets_in_progress.length }}</span> </h3>
 
                 <draggable 
                     v-model="tickets_in_progress" 
@@ -167,8 +167,8 @@ function ShowCreateTicket() {
                 </draggable>
             </div>
 
-            <div class="kanban-column" :style="{ backgroundColor: getKanbanInfo(3).couleur }">
-                <h3>{{ getKanbanInfo(3).titre }}</h3>
+            <div class="kanban-column" :style="{ backgroundColor: getKanbanInfo(3).couleur ? getKanbanInfo(3).couleur : 'green' }">
+                <h3>{{ getKanbanInfo(3).titre }} <span class="badge">{{ tickets_termine.length }}</span> </h3>
 
                 <draggable 
                     v-model="tickets_termine" 
@@ -191,6 +191,16 @@ function ShowCreateTicket() {
 </template>
 
 <style scoped>
+
+.badge {
+    display: inline-block;
+    background-color: #007bff;
+    color: white;
+    border-radius: 12px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+    margin-left: 0.5rem;
+}
 .langue-selector {
     margin-bottom: 1.5rem;
     padding: 0.5rem;
