@@ -284,4 +284,68 @@ export default class Ticket {
       throw error;
     }
   }
+
+  /**
+   * Met à jour le ticket dans GLPI et gère la réassociation des items si présents.
+   * @param {Object|Ticket} ticketData - Les nouvelles données du ticket contenant obligatoirement l'id
+   * @returns {Promise<Object>} La réponse de l'API GLPI
+   */
+  async update(ticketData) {
+    if (!ticketData || !ticketData.id) {
+      throw new Error("Impossible de mettre à jour le ticket : l'ID est manquant dans les données fournies.");
+    }
+
+    // 1. Mise à jour de l'instance locale avec les nouvelles valeurs si passées
+    this.id = ticketData.id;
+    if (ticketData.name !== undefined) this.name = ticketData.name;
+    if (ticketData.content !== undefined) this.content = ticketData.content;
+    if (ticketData.type !== undefined) {
+      this.type = typeof ticketData.type === 'object' && ticketData.type !== null ? ticketData.type.id : ticketData.type;
+    }
+    if (ticketData.status !== undefined) {
+      this.status = typeof ticketData.status === 'object' && ticketData.status !== null ? ticketData.status.id : ticketData.status;
+      this.status_details = typeof ticketData.status === 'object' ? ticketData.status : this.status_details;
+    }
+    if (ticketData.priority !== undefined) {
+      this.priority = typeof ticketData.priority === 'object' && ticketData.priority !== null ? ticketData.priority.id : ticketData.priority;
+    }
+    if (ticketData.items !== undefined) this.items = ticketData.items;
+
+    // 2. Préparation du payload pour l'API GLPI (méthode PUT)
+    const payload = {
+      input: {
+        id: this.id,
+        name: this.name,
+        content: this.content,
+        type: this.type,
+        status: this.status,
+        priority: this.priority
+      }
+    };
+
+    try {
+      // Utilisation du endpoint PUT /Ticket/:id pour la modification
+      const response = await apirest.put(`/Ticket/${this.id}`, payload);
+
+      // 3. Gestion optionnelle des items si vous souhaitez réassocier de nouveaux équipements
+      if (ticketData.items && ticketData.items.length > 0) {
+        for (const item of this.items) {
+          try {
+            await Item_Ticket.create({
+              itemtype: item.itemtype,
+              items_id: item.items_id,
+              tickets_id: this.id
+            });
+          } catch (itemErr) {
+            console.error(`Impossible d'associer l'item au ticket lors de l'update :`, itemErr);
+          }
+        }
+      }
+
+      return response;
+    } catch (error) {
+      console.error(`Erreur lors de la mise à jour du ticket ID ${this.id} :`, error);
+      throw error;
+    }
+  }
 }
