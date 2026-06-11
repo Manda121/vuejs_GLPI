@@ -3,7 +3,7 @@ import axios from 'axios'
 
 // --- Configuration Spring Boot ---
 // L'URL de base vers votre API locale (par exemple : http://localhost:8080/api)
-const SPRING_BOOT_BASE_URL = 'http://localhost:8080/api'
+const SPRING_BOOT_BASE_URL = '/api-sqlite/api'
 
 // 1. Création de l'instance Axios configurée pour Spring Boot
 const api = axios.create({

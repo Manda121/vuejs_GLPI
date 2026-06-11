@@ -1,45 +1,42 @@
-// src/models/TraductionSqlite.js
+// src/models/Sqlite/TraductionSqlite.js
 import { apisqlite } from '@/apisqlite.js'
 
 export class TraductionSqlite {
+
   constructor(data = {}) {
-    // Structure de l'ID composite selon votre JSON : { kanbanId, langueId }
+    // L'ID est composé de deux parties : l'ID du kanban et l'ID de la langue
     this.id = data.id || { kanbanId: 0, langueId: '' }
     this.nomTraduit = data.nomTraduit || ''
-    
-    // Objets optionnels embarqués (si renvoyés par l'API)
+
+    // Objets liés (renvoyés par l'API si disponibles)
     this.kanban = data.kanban || null
     this.langue = data.langue || null
   }
 
-  // =========================================================================
-  // FONCTIONS STATIQUES
-  // =========================================================================
+  // ===========================================================================
+  // FONCTIONS STATIQUES  (on les appelle avec TraductionSqlite.xxx())
+  // ===========================================================================
 
   /**
-   * Récupérer toutes les traductions depuis SQLite
-   * @returns {Promise<TraductionSqlite[]>}
+   * Récupérer toutes les traductions depuis l'API
    */
   static async getAll() {
     try {
       const data = await apisqlite.get('/traductions')
       return data.map(item => new TraductionSqlite(item))
     } catch (error) {
-      console.error("Erreur lors de la récupération des traductions", error)
+      console.error('Erreur lors de la récupération des traductions', error)
       throw error
     }
   }
 
   /**
-   * Trouver une traduction précise par son ID composite
-   * @param {number} kanbanId 
-   * @param {string} langueId 
-   * @returns {Promise<TraductionSqlite>}
+   * Récupérer une traduction précise par kanbanId et langueId
+   * @param {number} kanbanId   Ex: 1, 2, 3
+   * @param {string} langueId   Ex: 'fr', 'mg', 'en'
    */
   static async getById(kanbanId, langueId) {
     try {
-      // Ajustez le format d'URL selon la façon dont votre API gère les clés composites 
-      // (Exemple classique : /traductions/kanban/1/langue/fr ou via query params)
       const data = await apisqlite.get(`/traductions/${kanbanId}/${langueId}`)
       return new TraductionSqlite(data)
     } catch (error) {
@@ -48,39 +45,63 @@ export class TraductionSqlite {
     }
   }
 
-  // =========================================================================
-  // FONCTIONS D'INSTANCE
-  // =========================================================================
+  /**
+   * Chercher dans une liste de traductions le texte pour un kanban et une langue donnés
+   * Pratique pour éviter de relancer l'API à chaque fois
+   * @param {TraductionSqlite[]} listeTraductions  La liste complète déjà chargée
+   * @param {number} kanbanId
+   * @param {string} langueId
+   * @returns {string}  Le texte traduit, ou un texte par défaut si introuvable
+   */
+  static trouverTexte(listeTraductions, kanbanId, langueId) {
+    const trad = listeTraductions.find(
+      t => t.id.kanbanId === kanbanId && t.id.langueId === langueId
+    )
+    return trad ? trad.nomTraduit : `Statut ${kanbanId}`
+  }
+
+  // ===========================================================================
+  // FONCTIONS D'INSTANCE  (on les appelle sur un objet : maTraduction.xxx())
+  // ===========================================================================
 
   /**
-   * Sauvegarder la traduction
-   * @param {boolean} isNew Indique s'il s'agit d'une création ou d'une mise à jour
+   * Créer cette traduction dans la base
    */
-  async create(isNew = true) {
+  async create() {
     try {
-      if (!isNew) {
-        const data = await apisqlite.put(`/traductions/${this.id.kanbanId}/${this.id.langueId}`, this)
-        Object.assign(this, data)
-      } else {
-        const data = await apisqlite.post('/traductions', this)
-        Object.assign(this, data)
-      }
+      const data = await apisqlite.post('/traductions', this)
+      Object.assign(this, data)
       return this
     } catch (error) {
-      console.error("Erreur lors de la sauvegarde de la traduction", error)
+      console.error('Erreur lors de la création de la traduction', error)
       throw error
     }
   }
 
   /**
-   * Supprimer cette traduction de la base SQLite
+   * Mettre à jour cette traduction dans la base
+   */
+  async update() {
+    if (!this.id.kanbanId || !this.id.langueId) return
+    try {
+      const data = await apisqlite.put(`/traductions/${this.id.kanbanId}/${this.id.langueId}`, this)
+      Object.assign(this, data)
+      return this
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour de la traduction', error)
+      throw error
+    }
+  }
+
+  /**
+   * Supprimer cette traduction de la base
    */
   async delete() {
     if (!this.id.kanbanId || !this.id.langueId) return
     try {
       await apisqlite.delete(`/traductions/${this.id.kanbanId}/${this.id.langueId}`)
     } catch (error) {
-      console.error(`Erreur lors de la suppression de la traduction`, error)
+      console.error('Erreur lors de la suppression de la traduction', error)
       throw error
     }
   }
