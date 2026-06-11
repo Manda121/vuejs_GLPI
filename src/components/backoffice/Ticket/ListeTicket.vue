@@ -29,6 +29,7 @@ onMounted(() => {
 
 <template>
     <div>
+        <TicketDetails v-if="ticket_detail" v-model="ticket_detail" />
         <table>
             <thead>
                 <tr>
@@ -60,5 +61,4 @@ onMounted(() => {
             </tbody>
         </table>
     </div>
-    <TicketDetails v-if="ticket_detail" :id_ticket="ticket_detail" />
 </template>

@@ -26,7 +26,7 @@ export default defineConfig({
         changeOrigin: true,
         // Si vos routes dans Spring Boot commencent déjà par /api (ex: /api/users),
         // on garde le préfixe en réécrivant proprement.
-        rewrite: (path) => path.replace(/^\/api-sqlite/, '/api')
+        rewrite: (path) => path.replace(/^\/api-sqlite/, '')
       }
     }
   }

@@ -1,6 +1,6 @@
 <template>
   <div class="ticket-card-container">
-    <button @click="id_ticket = null">X</button>
+    <button @click="id_ticket = null" v-if="id_ticket">X</button>
     <div v-if="loading" class="main-loading">Chargement de la fiche ticket...</div>
     <div v-else-if="error" class="error-box">{{ error }}</div>
     
@@ -61,7 +61,8 @@ const loadFullTicketData = async () => {
   try {
     loading.value = true;
     error.value = null;
-    ticket.value = await Ticket.getById(parseFloat(id_ticket.value));
+    console.log("Chargement des détails du ticket ID:", id_ticket);
+    ticket.value = await Ticket.getById(Number(id_ticket.value));
   } catch (err) {
     console.error("Erreur fiche complète ticket:", err);
     error.value = "Impossible de récupérer les détails complets de ce ticket.";

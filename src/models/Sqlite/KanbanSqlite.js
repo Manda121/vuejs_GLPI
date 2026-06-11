@@ -1,36 +1,34 @@
-// src/models/KanbanSqlite.js
+// src/models/Sqlite/KanbanSqlite.js
 import { apisqlite } from '@/apisqlite.js'
 
 export class KanbanSqlite {
+
   constructor(data = {}) {
-    this.idStatus = data.idStatus !== undefined ? data.idStatus : null
+    this.idStatus    = data.idStatus !== undefined ? data.idStatus : null
     this.nomTechnique = data.nomTechnique || ''
-    this.couleurFond = data.couleurFond || ''
-    this.traductions = data.traductions || [] // Stocke le tableau de chaînes ou d'objets reliés
+    this.couleurFond  = data.couleurFond  || '#f4f5f7'
+    this.traductions  = data.traductions  || []
   }
 
-  // =========================================================================
-  // FONCTIONS STATIQUES
-  // =========================================================================
+  // ===========================================================================
+  // FONCTIONS STATIQUES  (on les appelle avec KanbanSqlite.xxx())
+  // ===========================================================================
 
   /**
-   * Récupérer tous les kanbans depuis SQLite
-   * @returns {Promise<KanbanSqlite[]>}
+   * Récupérer tous les kanbans depuis l'API
    */
   static async getAll() {
     try {
       const data = await apisqlite.get('/kanbans')
       return data.map(item => new KanbanSqlite(item))
     } catch (error) {
-      console.error("Erreur lors de la récupération des kanbans", error)
+      console.error('Erreur lors de la récupération des kanbans', error)
       throw error
     }
   }
 
   /**
-   * Trouver un kanban précis par son idStatus
-   * @param {number|string} idStatus 
-   * @returns {Promise<KanbanSqlite>}
+   * Récupérer un kanban précis par son idStatus
    */
   static async getById(idStatus) {
     try {
@@ -42,31 +40,41 @@ export class KanbanSqlite {
     }
   }
 
-  // =========================================================================
-  // FONCTIONS D'INSTANCE
-  // =========================================================================
+  // ===========================================================================
+  // FONCTIONS D'INSTANCE  (on les appelle sur un objet : monKanban.xxx())
+  // ===========================================================================
 
   /**
-   * Sauvegarder le kanban (Crée s'il n'a pas d'idStatus, met à jour sinon)
+   * Créer ce kanban dans la base
    */
   async create() {
     try {
-      if (this.idStatus !== null && this.idStatus !== undefined) {
-        const data = await apisqlite.put(`/kanbans/${this.idStatus}`, this)
-        Object.assign(this, data)
-      } else {
-        const data = await apisqlite.post('/kanbans', this)
-        Object.assign(this, data)
-      }
+      const data = await apisqlite.post('/kanbans', this)
+      Object.assign(this, data)
       return this
     } catch (error) {
-      console.error("Erreur lors de la sauvegarde du kanban", error)
+      console.error('Erreur lors de la création du kanban', error)
       throw error
     }
   }
 
   /**
-   * Supprimer ce kanban de la base SQLite
+   * Mettre à jour ce kanban dans la base (couleur, nom, etc.)
+   */
+  async update() {
+    if (this.idStatus === null || this.idStatus === undefined) return
+    try {
+      const data = await apisqlite.put(`/kanbans/${this.idStatus}`, this)
+      Object.assign(this, data)
+      return this
+    } catch (error) {
+      console.error(`Erreur lors de la mise à jour du kanban ${this.idStatus}`, error)
+      throw error
+    }
+  }
+
+  /**
+   * Supprimer ce kanban de la base
    */
   async delete() {
     if (this.idStatus === null || this.idStatus === undefined) return

@@ -8,8 +8,8 @@ import ListeTicket from '@/views/backoffice/Ticket/ListeTicket.vue'
 import Dashboard from '@/views/backoffice/Dashboard.vue/Dashboard.vue'
 import Reinitialisation from '@/views/backoffice/Dashboard.vue/Reinitialisation.vue'
 import ImportData from '@/views/backoffice/Import/ImportData.vue'
-import ImportImage from '@/views/backoffice/Import/ImportImage.vue'
 import ListeTicketFO from '@/views/frontoffice/Ticket/ListeTicket.vue'
+import ColorKanban from '@/views/backoffice/Kanban/ColorKanban.vue'
 
 const routes = [
   {
@@ -63,9 +63,9 @@ const routes = [
         component: ImportData
       },
       {
-        path: 'import/image',
-        name: 'ImportImage',
-        component: ImportImage
+        path: 'Kanban',
+        name: 'ColorKanban',
+        component: ColorKanban
       }
     ]
   },
