@@ -1,11 +1,13 @@
 <script setup>
-import { ref, onMounted } from 'vue';
-import draggable from 'vuedraggable'; // Import du composant de drag & drop
-import api from '@/api';
+import { ref, onMounted, computed } from 'vue';
+import draggable from 'vuedraggable';
 import Ticket from '@/models/Assistances/Ticket';
+import { KanbanSqlite } from '@/models/Sqlite/KanbanSqlite';
+import { LangueSqlite } from '@/models/Sqlite/LangueSqlite';
+import { TraductionSqlite } from '@/models/Sqlite/TraductionSqlite';
+
 import TicketDetails from '@/components/backoffice/Ticket/TicketDetails.vue';
 import CreateTicket from '@/components/frontoffice/Ticket/CreateTicket.vue';
-
 import Loading from '@/components/inc/Loading.vue';
 import Error from '@/components/inc/Error.vue';
 
@@ -13,8 +15,6 @@ const loading = ref(false);
 const error = ref(false);
 
 const tickets = ref([]);
-
-// Colonnes du Kanban
 const tickets_nouveau = ref([]);
 const tickets_in_progress = ref([]);
 const tickets_termine = ref([]);
@@ -22,64 +22,75 @@ const tickets_termine = ref([]);
 const ticket_detail = ref(null);
 const ticket_create = ref(false);
 
-async function getAllTickets() {
+// --- NOUVELLES VARIABLES POUR SQUALITE ---
+const langues = ref([]);          // Liste de toutes les langues
+const langueActive = ref('fr');   // Langue sélectionnée par défaut ('fr', 'mg', ou 'en')
+const kanbans = ref([]);          // Liste de nos structures Kanban SQLite
+const traductions = ref([]);       // Liste de toutes les traductions chargées
+
+// Chargement initial des données SQLite et des tickets
+async function initDonnees() {
     loading.value = true;
     error.value = false;
     try {
-        tickets.value = await Ticket.getAll(true);
+        // 1. Récupération des données SQLite
+        langues.value = await LangueSqlite.getAll();
+        kanbans.value = await KanbanSqlite.getAll();
+        traductions.value = await TraductionSqlite.getAll();
 
-        // On vide les tableaux avant de les recharger pour éviter les doublons
-        tickets_nouveau.value = [];
-        tickets_in_progress.value = [];
-        tickets_termine.value = [];
-
-        for (const ticket of tickets.value) {
-            if (ticket.status == 1) {
-                tickets_nouveau.value.push(ticket);
-            }
-            else if (ticket.status == 2 || ticket.status == 3) {
-                tickets_in_progress.value.push(ticket);
-            }
-            else if (ticket.status == 5 || ticket.status == 6) {
-                tickets_termine.value.push(ticket);
-            }
-        }
+        // 2. Récupération des tickets
+        await getAllTickets();
     } catch (err) {
-        console.error("Erreur lors de la récupération des tickets :", err);
-        error.value = "Impossible de charger les tickets.";
+        console.error("Erreur d'initialisation :", err);
+        error.value = "Impossible de charger les configurations et tickets.";
     } finally {
         loading.value = false;
     }
 }
 
-/**
- * Gère le drag & drop et met à jour le statut du ticket côté API
- * @param {Object} event - Événement renvoyé par vuedraggable
- * @param {number} newStatus - Le statut GLPI cible (1, 2 ou 5)
- */
+async function getAllTickets() {
+    tickets.value = await Ticket.getAll(true);
+
+    tickets_nouveau.value = [];
+    tickets_in_progress.value = [];
+    tickets_termine.value = [];
+
+    for (const ticket of tickets.value) {
+        if (ticket.status == 1) {
+            tickets_nouveau.value.push(ticket);
+        } else if (ticket.status == 2 || ticket.status == 3) {
+            tickets_in_progress.value.push(ticket);
+        } else if (ticket.status == 5 || ticket.status == 6) {
+            tickets_termine.value.push(ticket);
+        }
+    }
+}
+
+// Fonction utilitaire simple pour obtenir le texte traduit et la couleur d'une colonne
+// On cherche dans les données SQLite selon l'ID du Kanban (1, 2 ou 3) et la langue active
+function getKanbanInfo(idStatus) {
+    // 1. Trouver le kanban pour avoir sa couleur
+    const kanban = kanbans.value.find(k => k.idStatus === idStatus);
+    const couleur = kanban ? kanban.couleurFond : '#f4f5f7';
+
+    // 2. Trouver la traduction correspondante à l'idStatus et la langue sélectionnée
+    const trad = traductions.value.find(t => t.id.kanbanId === idStatus && t.id.langueId === langueActive.value);
+    const titre = trad ? trad.nomTraduit : `Statut ${idStatus}`;
+
+    return { titre, couleur };
+}
+
 async function onDragChange(event, newStatus) {
-    // 'added' signifie qu'un élément vient d'atterrir dans cette colonne
     if (event.added) {
         const ticket = event.added.element;
-
         loading.value = true;
         error.value = false;
         try {
-            console.log(`Mise à jour du ticket ${ticket.id} vers le statut ${newStatus}...`);
-
-            // Appel de la méthode update de la classe Ticket créée précédemment
-            await ticket.update({
-                id: ticket.id,
-                status: newStatus
-            });
-
-            // On met à jour l'état local de l'objet pour qu'il soit synchrone
+            await ticket.update({ id: ticket.id, status: newStatus });
             ticket.status = newStatus;
-
         } catch (err) {
-            console.error(`Échec de la mise à jour du statut pour le ticket ${ticket.id}:`, err);
+            console.error(err);
             error.value = `Erreur lors de la mise à jour du ticket #${ticket.id}.`;
-            // En cas d'erreur, on recharge tout pour annuler visuellement le drag erroné
             await getAllTickets();
         } finally {
             loading.value = false;
@@ -88,7 +99,7 @@ async function onDragChange(event, newStatus) {
 }
 
 onMounted(() => {
-    getAllTickets();
+    initDonnees(); // On lance l'initialisation globale au démarrage
 });
 
 function ShowCreateTicket() {
@@ -102,12 +113,22 @@ function ShowCreateTicket() {
     <CreateTicket v-if="ticket_create" v-model="ticket_create" />
 
     <div>
-        <Loading v-if="loading" message="Traitement des tickets en cours..." />
+        <div class="langue-selector">
+            <label for="lang-select">Changer la langue : </label>
+            <select id="lang-select" v-model="langueActive">
+                <option v-for="langue in langues" :key="langue.id" :value="langue.id">
+                    {{ langue.nomLangue }}
+                </option>
+            </select>
+        </div>
+
+        <Loading v-if="loading" message="Traitement en cours..." />
         <Error :error="error" v-if="error" />
 
         <div class="card" :class="{ 'is-loading': loading }">
-            <div class="nouveau kanban-column">
-                <h3>Nouveau</h3>
+            
+            <div class="kanban-column" :style="{ backgroundColor: getKanbanInfo(1).couleur }">
+                <h3>{{ getKanbanInfo(1).titre }}</h3>
 
                 <draggable 
                     v-model="tickets_nouveau" 
@@ -127,8 +148,8 @@ function ShowCreateTicket() {
                 <button @click="ShowCreateTicket" class="btn-add" :disabled="loading">ajouter</button>
             </div>
 
-            <div class="in-progress kanban-column">
-                <h3>In progress</h3>
+            <div class="kanban-column" :style="{ backgroundColor: getKanbanInfo(2).couleur }">
+                <h3>{{ getKanbanInfo(2).titre }}</h3>
 
                 <draggable 
                     v-model="tickets_in_progress" 
@@ -146,8 +167,8 @@ function ShowCreateTicket() {
                 </draggable>
             </div>
 
-            <div class="terminate kanban-column">
-                <h3>Terminé</h3>
+            <div class="kanban-column" :style="{ backgroundColor: getKanbanInfo(3).couleur }">
+                <h3>{{ getKanbanInfo(3).titre }}</h3>
 
                 <draggable 
                     v-model="tickets_termine" 
@@ -164,11 +185,26 @@ function ShowCreateTicket() {
                     </template>
                 </draggable>
             </div>
+
         </div>
     </div>
 </template>
 
 <style scoped>
+.langue-selector {
+    margin-bottom: 1.5rem;
+    padding: 0.5rem;
+    background: #fdfdfd;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    display: inline-block;
+}
+.langue-selector select {
+    padding: 0.25rem 0.5rem;
+    font-size: 1rem;
+    border-radius: 4px;
+}
+
 .card {
     display: flex;
     gap: 2rem;
@@ -177,7 +213,6 @@ function ShowCreateTicket() {
     transition: opacity 0.3s ease;
 }
 
-/* Effet visuel optionnel pour figer le tableau pendant une opération API */
 .is-loading {
     opacity: 0.6;
     pointer-events: none;
@@ -189,19 +224,9 @@ function ShowCreateTicket() {
     padding: 1rem;
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-    background-color: #f4f5f7;
-}
-
-.nouveau {
-    background-color: #f9f9f9;
-}
-
-.in-progress {
-    background-color: #fff9e6;
-}
-
-.terminate {
-    background-color: #e6ffe6;
+    /* La couleur par défaut en CSS sera écrasée par le :style dynamique du template */
+    background-color: #f4f5f7; 
+    transition: background-color 0.3s ease;
 }
 
 .drag-zone {
@@ -220,11 +245,6 @@ function ShowCreateTicket() {
     border: 1px solid #ddd;
     cursor: grab;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.ticket-item:active {
-    cursor: grabbing;
 }
 
 .ticket-item:hover {
@@ -239,10 +259,6 @@ function ShowCreateTicket() {
     border: none;
     border-radius: 4px;
     cursor: pointer;
-}
-
-.btn-add:hover {
-    background-color: #0056b3;
 }
 
 .btn-add:disabled {
