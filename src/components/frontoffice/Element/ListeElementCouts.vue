@@ -42,6 +42,8 @@ async function chargerDonnees() {
   resumes.value = []
   try {
     resumes.value = await ElementCoutResume.getAll()
+
+    console.log('resume ',resumes);
   } catch (err) {
     console.error('[ListeElementCouts] Erreur :', err)
     erreur.value = 'Impossible de charger les données.'
@@ -100,6 +102,7 @@ onMounted(() => chargerDonnees())
             <th>N° Inventaire</th>
             <th>Coût GLPI</th>
             <th>Coût SQLite</th>
+            <th>Reouverture SQLite</th>
             <th>Total</th>
           </tr>
         </thead>
@@ -113,6 +116,7 @@ onMounted(() => chargerDonnees())
             <td>{{ r.element.otherserial || '—' }}</td>
             <td>{{ formatMontant(r.coutGlpi) }}</td>
             <td>{{ formatMontant(r.coutSqlite) }}</td>
+            <td>{{ formatMontant(r.reouvertureSqlite) }}</td>
             <td><strong>{{ formatMontant(r.total) }}</strong></td>
           </tr>
         </tbody>

@@ -16,6 +16,8 @@ import AddCostPopup  from '@/components/frontoffice/Ticket/AddCostPopup.vue'
 import Loading       from '@/components/inc/Loading.vue'
 import Error         from '@/components/inc/Error.vue'
 
+import RemoveCostPopup from '@/components/frontoffice/Ticket/RemoveCostPopup.vue'
+
 // --- États réactifs ---
 const chargement = ref(false)
 const erreur     = ref(false)
@@ -32,6 +34,7 @@ const ticket_create = ref(false)
 // --- Popup d'ajout de coût (déclenchée lors du passage en "Terminé") ---
 // Ticket en attente de validation : on garde trace du ticket et du nouveau statut
 const popup_cost_visible = ref(false)
+const popup_cost_visible_remove = ref(false);
 const ticket_en_attente  = ref(null)   // Instance de Ticket à déplacer
 const statut_en_attente  = ref(null)   // Statut cible (5 ou 6)
 
@@ -108,6 +111,15 @@ async function onDragChange(event, nouveauStatut) {
     return  // On n'appelle PAS encore ticket.update() — le popup prend le relai
   }
 
+  if(nouveauStatut === 1 || nouveauStatut === 2) {
+    ticket_en_attente.value  = ticket
+    // console.log('116 - ', ticket_en_attente.value);
+    statut_en_attente.value  = nouveauStatut
+    localStorage.setItem('status', nouveauStatut);
+    popup_cost_visible_remove.value = true
+    return  // On n'appelle PAS encore ticket.update() — le popup prend le relai
+  }
+
   // Pour tous les autres statuts, mise à jour GLPI immédiate
   await _appliquerChangementStatut(ticket, nouveauStatut)
 }
@@ -176,6 +188,13 @@ function ouvrirCreation() {
   <AddCostPopup
     v-if="popup_cost_visible && ticket_en_attente"
     :ticket="ticket_en_attente"
+    @saved="onCostSaved"
+    @cancelled="onCostCancelled"
+  />
+
+  <RemoveCostPopup
+    v-if="popup_cost_visible_remove && ticket_en_attente"
+    v-model="ticket_en_attente"
     @saved="onCostSaved"
     @cancelled="onCostCancelled"
   />

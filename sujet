@@ -5,4 +5,12 @@ page vaovao misy resaka cost:
     page fotsn
     par ticketitem
 
-    
+
+
+
+
+
+ny ticket efa clos afaka averina.
+boite de dialogue: avec bouton annulation (supprimer le cout dans le sqlite)
+
+reouverture : % ex: 10/100 -> du cost.

@@ -65,6 +65,7 @@ export class CostSqlite {
             id_ticket: Number(id_ticket),
             cost: parseFloat(cost)
         }
+        console.log('65 - ', payload);
         const data = await apisqlite.post('/costs', payload)
         return new CostSqlite(data)
     }
