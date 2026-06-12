@@ -1,6 +1,7 @@
 import { apirest } from '../../apirest.js';
 import api from '../../api.js';
 import Item_Ticket from './Item_Ticket.js';
+import { CostSqlite } from '@/models/Sqlite/CostSqlite.js';
 
 export default class Ticket {
   constructor(data = {}) {
@@ -222,6 +223,7 @@ export default class Ticket {
     }
 
     try {
+      // await CostSqlite.purge();
       // Injection de force_purge=1 directement dans les Query Parameters de l'URL
       // C'est la méthode imparable pour contourner la corbeille de GLPI
       const url = `/Ticket/${this.id}?force_purge=1`;
