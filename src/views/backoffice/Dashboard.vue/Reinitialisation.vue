@@ -22,8 +22,8 @@ const modules = [
 const selectedModules = ref([]);
 const trigger = ref(0);
 const hasSelection = computed(() => selectedModules.value.length > 0);
-const launchReset = () => {
-  
+const launchReset = async () => {
+  await CostSqlite.purge();
   if (!hasSelection.value) return;
   trigger.value += 1;
 };
