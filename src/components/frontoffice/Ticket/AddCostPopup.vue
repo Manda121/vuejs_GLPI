@@ -45,10 +45,10 @@ const erreur     = ref(null)
 async function enregistrer() {
   const valeur = parseFloat(costValue.value)
 
-  if (isNaN(valeur) || valeur < 0) {
-    erreur.value = 'Veuillez saisir un montant valide (≥ 0).'
-    return
-  }
+  // if (isNaN(valeur) || valeur < 0) {
+  //   erreur.value = 'Veuillez saisir un montant valide (≥ 0).'
+  //   return
+  // }
 
   chargement.value = true
   erreur.value     = null
