@@ -72,6 +72,7 @@ export default class Ticket {
       return tickets;
     } catch (error) {
       console.error("Erreur dans Ticket.getAll :", error);
+      throw error;
       return [];
     }
   }
