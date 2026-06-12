@@ -7,21 +7,19 @@ import { ReouvertureSqlite } from '../Sqlite/ReouvertureSqlite.js'
 
 export class ElementCoutResume {
 
-    constructor(element, coutGlpi = 0, coutSqlite = 0, reouvertureSqlite) {
-        this.element = element
-        this.coutGlpi = coutGlpi
-        this.coutSqlite = coutSqlite
-        this.reouvertureSqlite = reouvertureSqlite;
+    // On initialise toutes les valeurs numériques par défaut à 0
+    constructor(element, coutGlpi = 0, coutSqlite = 0, reouvertureSqlite = 0) {
+        this.element = element;
+        this.coutGlpi = coutGlpi;
+        this.coutSqlite = coutSqlite;
+        this.reouvertureSqlite = reouvertureSqlite; 
     }
 
     /** Coût total = GLPI + SQLite */
     get total() {
-        return this.coutGlpi + this.coutSqlite
+        return this.coutGlpi + this.coutSqlite + this.reouvertureSqlite;
     }
 
-    /**
-     * Version simplifiée débutant : que des boucles FOR et des Tableaux
-     */
     static async getAll() {
         // 1. On récupère toutes nos listes de base brute
         const elements = await Global.getAll(true);
@@ -30,34 +28,31 @@ export class ElementCoutResume {
         const tousLesCoutsSqlite = await CostSqlite.getAll();
         const touslesReouvertureSqlite = await ReouvertureSqlite.getAll();
 
-        // Ce tableau contiendra nos objets finaux de résumé
         const resultats = [];
 
-        // 2. Créer la liste des résumés de base pour chaque élément GLPI existant
+        // 2. Initialisation : On passe bien un 0 pour la réouverture par défaut
         for (let i = 0; i < elements.length; i++) {
             const el = elements[i];
-            resultats.push(new ElementCoutResume(el, 0, 0));
+            resultats.push(new ElementCoutResume(el, 0, 0, 0));
         }
 
-        // 3. Parcourir chaque ticket un par un pour calculer et distribuer ses coûts
+        // 3. Parcourir chaque ticket un par un
         for (let i = 0; i < tickets.length; i++) {
             const ticket = tickets[i];
 
-            // A. Trouver tous les équipements (items) associés à ce ticket
             let itemsDuTicket = [];
             try {
                 itemsDuTicket = await Item_Ticket.getByTicketId(ticket.id);
             } catch (err) {
-                // Si pas d'éléments ou erreur, on passe simplement au ticket suivant
                 continue;
             }
 
             const nombreElements = itemsDuTicket.length;
             if (nombreElements === 0) {
-                continue; // Aucun élément lié à ce ticket, on passe
+                continue; 
             }
 
-            // B. Calculer la somme totale GLPI pour CE ticket (Boucle For Simple)
+            // B. Somme GLPI
             let totalGlpiDuTicket = 0;
             for (let j = 0; j < tousLesCoutsGlpi.length; j++) {
                 const coutGlpi = tousLesCoutsGlpi[j];
@@ -66,54 +61,49 @@ export class ElementCoutResume {
                 }
             }
 
-            // C. Calculer la somme totale SQLite pour CE ticket (Boucle For Simple)
+            // C. Somme SQLite Coûts
             let totalSqliteDuTicket = 0;
-
-            let totalReouverture = 0;
             for (let k = 0; k < tousLesCoutsSqlite.length; k++) {
                 const coutSqlite = tousLesCoutsSqlite[k];
                 if (Number(coutSqlite.id_ticket) === ticket.id) {
                     totalSqliteDuTicket = totalSqliteDuTicket + coutSqlite.cost;
                 }
-                
             }
             
+            // Somme SQLite Réouvertures
+            let totalReouverture = 0;
             for (let k = 0; k < touslesReouvertureSqlite.length; k++) {
                 const reouvertureSqlite = touslesReouvertureSqlite[k];
                 if (Number(reouvertureSqlite.id_ticket) === ticket.id) {
-                    console.log('reouverture2 ', reouvertureSqlite);
-                    totalReouverture = totalReouverture + reouvertureSqlite.reouverture;
+                    // Attention à ce que .reouverture soit bien un nombre
+                    totalReouverture = totalReouverture + (Number(reouvertureSqlite.reouverture) || 0);
                 }
             }
 
-            console.log('total ', totalReouverture);
-
-            // D. Diviser par le nombre d'éléments sur le ticket (Règle métier)
+            // D. Division équitable par le nombre d'éléments liés au ticket
             const partGlpiParElement = totalGlpiDuTicket / nombreElements;
             const partSqliteParElement = totalSqliteDuTicket / nombreElements;
-            const partReouverture = totalReouverture / nombreElements;
+            const partReouvertureParElement = totalReouverture / nombreElements;
 
-            // E. Distribuer ces parts aux éléments correspondants dans notre tableau 'resultats'
+            // E. Distribution aux éléments correspondants
             for (let m = 0; m < itemsDuTicket.length; m++) {
                 const itemAssocie = itemsDuTicket[m];
-
-                // On cherche l'équipement dans notre tableau de résultats pour ajouter sa part
                 let trouve = false;
+
                 for (let r = 0; r < resultats.length; r++) {
                     const resume = resultats[r];
                     
-                    // Si le type d'objet (Computer...) et l'ID correspondent
                     if (resume.element._itemtype === itemAssocie.itemtype && resume.element.id === itemAssocie.items_id) {
                         resume.coutGlpi = resume.coutGlpi + partGlpiParElement;
                         resume.coutSqlite = resume.coutSqlite + partSqliteParElement;
-                        resume.reouverture = resume.reouvertureSqlite + partReouverture;
-                        // console.log('solo: ', partReouverture);
+                        // CORRECTION : On incrémente la bonne propriété initialisée à 0
+                        resume.reouvertureSqlite = resume.reouvertureSqlite + partReouvertureParElement;
                         trouve = true;
-                        break; // Trouvé ! On quitte la recherche pour cet item
+                        break; 
                     }
                 }
 
-                // Cas exceptionnel : L'équipement est lié au ticket mais n'existe plus dans la base globale
+                // Cas équipement orphelin / supprimé de GLPI global
                 if (trouve === false) {
                     const elementInconnu = new Global({
                         id: itemAssocie.items_id,
@@ -121,8 +111,13 @@ export class ElementCoutResume {
                         name: `Élément #${itemAssocie.items_id} (${itemAssocie.itemtype})`
                     });
                     
-                    const nouveauResume = new ElementCoutResume(elementInconnu, partGlpiParElement, partSqliteParElement, partReouverture);
-                    console.log('solo ',nouveauResume.reouvertureSqlite);
+                    // CORRECTION : On passe correctement les 4 paramètres au constructeur
+                    const nouveauResume = new ElementCoutResume(
+                        elementInconnu, 
+                        partGlpiParElement, 
+                        partSqliteParElement, 
+                        partReouvertureParElement
+                    );
                     resultats.push(nouveauResume);
                 }
             }

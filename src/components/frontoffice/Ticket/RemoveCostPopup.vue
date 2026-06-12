@@ -47,12 +47,15 @@ async function annuler() {
 
     console.log(couts);
 
+    let cout = null;
+
     for(let i = 0; i < couts.length; i++){
-      console.log('cout id ticket: ', couts[i].id_ticket);
-      console.log('ticket id: ', ticket.value.id);
+      // console.log('cout id ticket: ', couts[i].id_ticket);
+      // console.log('ticket id: ', ticket.value.id);
       if(couts[i].id_ticket == ticket.value.id)
-      await CostSqlite.deleteById(couts[i].id);
-    }
+      cout = couts[i];
+  }
+  await CostSqlite.deleteById(cout.id);
 
     emit('saved', 0)    
 
