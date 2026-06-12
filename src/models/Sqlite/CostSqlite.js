@@ -64,6 +64,22 @@ export class CostSqlite {
     }
 
     /**
+     * Construit une Map<ticketId, totalCostSqlite> à partir de tous les coûts SQLite.
+     * Symétrique à Cost.getCostMapByTicket() pour les coûts GLPI.
+     * @returns {Promise<Map<number, number>>}
+     */
+    static async getCostMapByTicket() {
+        const couts = await CostSqlite.getAll()
+        const map = new Map()
+        for (const c of couts) {
+            if (c.id_ticket == null) continue
+            const tid = Number(c.id_ticket)
+            map.set(tid, (map.get(tid) ?? 0) + c.cost)
+        }
+        return map
+    }
+
+    /**
      * Crée un nouveau coût dans SQLite
      * @param {number} id_ticket - Identifiant du ticket GLPI
      * @param {number} cost      - Valeur du coût
