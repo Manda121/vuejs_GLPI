@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import AppFrontoffice from '@/AppFrontoffice.vue'
 import AppBackoffice from '@/AppBackoffice.vue'
 import ElementView from '@/views/frontoffice/Element/ListeElement.vue'
+import ListeElementCoutsView from '@/views/frontoffice/Element/ListeElementCouts.vue'
 import Home from '@/views/frontoffice/Home.vue'
 import CreateTicket from '@/views/frontoffice/Ticket/CreateTicket.vue'
 import ListeTicket from '@/views/backoffice/Ticket/ListeTicket.vue'
@@ -20,6 +21,11 @@ const routes = [
         path: 'elements',
         name: 'ListeElement',
         component: ElementView
+      },
+      {
+        path: 'elements-couts',
+        name: 'ListeElementCouts',
+        component: ListeElementCoutsView
       },
       {
         path: 'tickets/create',
