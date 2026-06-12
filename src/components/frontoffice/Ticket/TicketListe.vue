@@ -12,6 +12,7 @@ import { TraductionSqlite } from '@/models/Sqlite/TraductionSqlite.js'
 
 import TicketDetails from '@/components/backoffice/Ticket/TicketDetails.vue'
 import CreateTicket  from '@/components/frontoffice/Ticket/CreateTicket.vue'
+import AddCostPopup  from '@/components/frontoffice/Ticket/AddCostPopup.vue'
 import Loading       from '@/components/inc/Loading.vue'
 import Error         from '@/components/inc/Error.vue'
 
@@ -27,6 +28,12 @@ const tickets_termine      = ref([])
 // Fenêtres modales
 const ticket_detail = ref(null)
 const ticket_create = ref(false)
+
+// --- Popup d'ajout de coût (déclenchée lors du passage en "Terminé") ---
+// Ticket en attente de validation : on garde trace du ticket et du nouveau statut
+const popup_cost_visible = ref(false)
+const ticket_en_attente  = ref(null)   // Instance de Ticket à déplacer
+const statut_en_attente  = ref(null)   // Statut cible (5 ou 6)
 
 // Données SQLite
 const kanbans      = ref([])
@@ -91,19 +98,66 @@ async function onDragChange(event, nouveauStatut) {
   if (!event.added) return  // On ne traite que les ajouts (pas les retraits)
 
   const ticket = event.added.element
+
+  // Si le ticket est déplacé vers la colonne "Terminé" (statut 5 ou 6),
+  // on suspend la mise à jour GLPI et on affiche le popup de coût
+  if (nouveauStatut === 5 || nouveauStatut === 6) {
+    ticket_en_attente.value  = ticket
+    statut_en_attente.value  = nouveauStatut
+    popup_cost_visible.value = true
+    return  // On n'appelle PAS encore ticket.update() — le popup prend le relai
+  }
+
+  // Pour tous les autres statuts, mise à jour GLPI immédiate
+  await _appliquerChangementStatut(ticket, nouveauStatut)
+}
+
+/**
+ * Effectue réellement la mise à jour du statut dans GLPI.
+ * Factorisé pour être appelé post-popup ou directement.
+ * @param {Ticket} ticket
+ * @param {number} nouveauStatut
+ */
+async function _appliquerChangementStatut(ticket, nouveauStatut) {
   chargement.value = true
   erreur.value     = false
-
   try {
     await ticket.update({ id: ticket.id, status: nouveauStatut })
     ticket.status = nouveauStatut
   } catch (err) {
     console.error(err)
     erreur.value = `Erreur lors du déplacement du ticket #${ticket.id}.`
-    await chargerTousLesTickets()  // On recharge pour annuler le déplacement visuel
+    await chargerTousLesTickets()  // Annuler le déplacement visuel
   } finally {
     chargement.value = false
   }
+}
+
+/**
+ * Appelé par AddCostPopup quand l'utilisateur valide (avec ou sans coût saisi).
+ * Le coût est déjà enregistré dans SQLite par le popup lui-même.
+ * On applique maintenant le changement de statut dans GLPI.
+ */
+async function onCostSaved() {
+  popup_cost_visible.value = false
+  if (ticket_en_attente.value && statut_en_attente.value !== null) {
+    await _appliquerChangementStatut(ticket_en_attente.value, statut_en_attente.value)
+  }
+  ticket_en_attente.value = null
+  statut_en_attente.value = null
+}
+
+/**
+ * Appelé si l'utilisateur clique sur "Passer sans coût".
+ * On valide quand même le changement de statut dans GLPI sans coût SQLite.
+ */
+async function onCostCancelled() {
+  popup_cost_visible.value = false
+  if (ticket_en_attente.value && statut_en_attente.value !== null) {
+    await _appliquerChangementStatut(ticket_en_attente.value, statut_en_attente.value)
+  }
+  ticket_en_attente.value = null
+  statut_en_attente.value = null
 }
 
 // --- Ouvrir le formulaire de création de ticket ---
@@ -117,6 +171,14 @@ function ouvrirCreation() {
   <!-- Fenêtres modales -->
   <TicketDetails v-if="ticket_detail" v-model="ticket_detail" />
   <CreateTicket  v-if="ticket_create" v-model="ticket_create" />
+
+  <!-- Popup : ajout de coût lors du passage en Terminé -->
+  <AddCostPopup
+    v-if="popup_cost_visible && ticket_en_attente"
+    :ticket="ticket_en_attente"
+    @saved="onCostSaved"
+    @cancelled="onCostCancelled"
+  />
 
   <div class="kanban-page">
 

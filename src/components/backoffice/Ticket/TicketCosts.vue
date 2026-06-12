@@ -18,7 +18,7 @@ const loadCosts = async () => {
     loading.value = true;
     costs.value = await Cost.getByTicketId(props.id_ticket);
   } catch (err) {
-    console.error("Erreur lors de la récupération des coûts:", err);
+    console.error("Erreur lors de la récupération des coûts:", err); 
   } finally {
     loading.value = false;
   }
