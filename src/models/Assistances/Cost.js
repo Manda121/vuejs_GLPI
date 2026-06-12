@@ -1,6 +1,6 @@
 import { apirest } from '../../apirest.js';
 import api from '../../api.js';
-import { CostSqlite } from '../Sqlite/CostSqlite.js';
+import { CostSqlite } from '@/models/Sqlite/CostSqlite.js';
 
 export default class Cost {
   constructor(data = {}) {
@@ -109,7 +109,7 @@ export default class Cost {
   async purge() {
     if (!this.id) return false;
     try {
-      await CostSqlite.purge();
+      // await CostSqlite.purge();
       const url = `/TicketCost/${this.id}?force_purge=1`;
       await apirest.delete(url);
       return true;

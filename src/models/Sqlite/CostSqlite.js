@@ -94,9 +94,10 @@ export class CostSqlite {
         this.id = null
     }
 
-    async purge() {
+    static async purge() {
         const liste = await CostSqlite.getAll();
         for (let i = 0; i < liste.length; i++) {
+            // console.log(liste[i]);
             await CostSqlite.deleteById(liste[i].id);
         }
     }
