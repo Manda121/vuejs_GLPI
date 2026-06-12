@@ -1,3 +1,60 @@
+<script setup>
+import { ref, watch, onMounted } from 'vue';
+import Cost from '@/models/Assistances/Cost.js';
+
+const props = defineProps({
+  id_ticket: {
+    type: [Number, String],
+    required: true
+  }
+});
+
+const costs = ref([]);
+const loading = ref(true);
+
+const loadCosts = async () => {
+  if (!props.id_ticket) return;
+  try {
+    loading.value = true;
+    costs.value = await Cost.getByTicketId(props.id_ticket);
+  } catch (err) {
+    console.error("Erreur lors de la récupération des coûts:", err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+// Formate les prix pour éviter les crashs
+const formatPrice = (value) => {
+  const price = parseFloat(value) || 0;
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(price);
+};
+
+// Convertit les secondes de GLPI en chaînes lisibles
+const formatDuration = (seconds) => {
+  const sec = parseInt(seconds) || 0;
+  if (sec === 0) return '0 min';
+  
+  const hours = Math.floor(sec / 3600);
+  const minutes = Math.round((sec % 3600) / 60);
+  
+  if (hours > 0) {
+    return `${hours}h ${minutes > 0 ? minutes + 'm' : ''}`;
+  }
+  return `${minutes} min`;
+};
+
+// La fonction calculateTotal a été supprimée d'ici !
+
+const formatDate = (dateString) => {
+  if (!dateString) return '-';
+  return new Date(dateString).toLocaleDateString('fr-FR');
+};
+
+onMounted(loadCosts);
+watch(() => props.id_ticket, loadCosts);
+</script>
+
 <template>
   <div class="costs-section">
     <h3>Coûts associés</h3>
@@ -30,7 +87,7 @@
         </div>
         <div class="cost-item total">
           <span class="label">Total:</span>
-          <span class="value">{{ formatPrice(cost.totalcost || calculateTotal(cost)) }}</span>
+          <span class="value">{{ formatPrice(cost.totalCost) }}</span>
         </div>
       </div>
       
@@ -40,71 +97,6 @@
     </div>
   </div>
 </template>
-
-<script setup>
-import { ref, watch, onMounted } from 'vue';
-import Cost from '@/models/Assistances/Cost.js';
-
-const props = defineProps({
-  id_ticket: {
-    type: [Number, String],
-    required: true
-  }
-});
-
-const costs = ref([]);
-const loading = ref(true);
-
-const loadCosts = async () => {
-  if (!props.id_ticket) return;
-  try {
-    loading.value = true;
-    costs.value = await Cost.getByTicketId(props.id_ticket);
-  } catch (err) {
-    console.error("Erreur lors de la récupération des coûts:", err);
-  } finally {
-    loading.value = false;
-  }
-};
-
-// Formate les prix pour éviter les crashs si la valeur est absente ou une String brute de GLPI
-const formatPrice = (value) => {
-  const price = parseFloat(value) || 0;
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(price);
-};
-
-// Convertit les secondes de GLPI en chaînes lisibles (ex: 1h 30m ou 45m)
-const formatDuration = (seconds) => {
-  const sec = parseInt(seconds) || 0;
-  if (sec === 0) return '0 min';
-  
-  const hours = Math.floor(sec / 3600);
-  const minutes = Math.round((sec % 3600) / 60);
-  
-  if (hours > 0) {
-    return `${hours}h ${minutes > 0 ? minutes + 'm' : ''}`;
-  }
-  return `${minutes} min`;
-};
-
-// Formule de secours si GLPI ne fournit pas la propriété d'agrégation nativement
-const calculateTotal = (cost) => {
-  const hourly = parseFloat(cost.cost_time) || 0;
-  const durationInHours = (parseInt(cost.duration) || 0) / 3600; // Conversion indispensable des secondes en heures
-  const fixed = parseFloat(cost.cost_fixed) || 0;
-  const material = parseFloat(cost.cost_material) || 0;
-  
-  return (hourly * durationInHours) + fixed + material;
-};
-
-const formatDate = (dateString) => {
-  if (!dateString) return '-';
-  return new Date(dateString).toLocaleDateString('fr-FR');
-};
-
-onMounted(loadCosts);
-watch(() => props.id_ticket, loadCosts);
-</script>
 
 <style scoped>
 .costs-section { margin-top: 20px; }

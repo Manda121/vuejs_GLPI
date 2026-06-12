@@ -15,6 +15,25 @@ export default class Cost {
     this.ticket = data.ticket || null;
     this.budget = data.budget || null;
     this.entity = data.entity || null;
+    this.nativeTotalCost = data.totalcost || null;
+  }
+
+  /**
+   * Getter pour obtenir le coût total calculé ou natif
+   * @returns {number}
+   */
+  get totalCost() {
+    if (this.nativeTotalCost !== null && this.nativeTotalCost !== undefined) {
+      return parseFloat(this.nativeTotalCost) || 0;
+    }
+
+    // Formule de secours : (Coût Horaire * Durée en heures) + Coût Fixe + Coût Matériel
+    const hourly = parseFloat(this.cost_time) || 0;
+    const durationInHours = (parseInt(this.duration) || 0) / 3600;
+    const fixed = parseFloat(this.cost_fixed) || 0;
+    const material = parseFloat(this.cost_material) || 0;
+
+    return (hourly * durationInHours) + fixed + material;
   }
 
   /**
