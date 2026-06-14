@@ -1,5 +1,7 @@
 import { apisqlite } from '@/apisqlite.js'
 import Cost from '../Assistances/Cost'
+import Ticket from '../Assistances/Ticket'
+import { CostSqlite } from './CostSqlite'
 
 export class ReouvertureSqlite {
     constructor(data = {}) {
@@ -13,9 +15,9 @@ export class ReouvertureSqlite {
      */
     static async getAll() {
         try {
-            const data = await apisqlite.get('/Reouvertures')
+            const data = await apisqlite.get('/reouvertures')
             const liste = Array.isArray(data) ? data : (data?.content ?? [])
-            
+
             const listeCouts = [];
             for (let i = 0; i < liste.length; i++) {
                 listeCouts.push(new ReouvertureSqlite(liste[i]));
@@ -32,12 +34,12 @@ export class ReouvertureSqlite {
      */
     static async getByTicketId(id_ticket) {
         try {
-            const data = await apisqlite.get(`/Reouvertures/ticket/${id_ticket}`)
+            const data = await apisqlite.get(`/reouvertures/ticket/${id_ticket}`)
             const liste = Array.isArray(data) ? data : (data?.content ?? [])
-            
+
             const listeCouts = [];
             for (let i = 0; i < liste.length; i++) {
-                listeCouts.push(new reouvertureSqlite(liste[i]));
+                listeCouts.push(new ReouvertureSqlite(liste[i]));
             }
             return listeCouts;
         } catch (error) {
@@ -50,10 +52,19 @@ export class ReouvertureSqlite {
      * Calcule la somme totale des coûts SQLite pour un ticket donné avec une boucle for simple
      */
     static async getSumByTicketId(id_ticket) {
-        const couts = await reouvertureSqlite.getByTicketId(id_ticket)
+        const couts = await ReouvertureSqlite.getByTicketId(id_ticket)
         let total = 0;
         for (let i = 0; i < couts.length; i++) {
             total = total + couts[i].reouverture;
+        }
+        return total;
+    }
+
+    static async getLastByTicketId(id_ticket) {
+        const couts = await ReouvertureSqlite.getByTicketId(id_ticket)
+        let total = 0;
+        for (let i = 0; i < couts.length; i++) {
+            total = couts[i].reouverture;
         }
         return total;
     }
@@ -62,14 +73,32 @@ export class ReouvertureSqlite {
      * Crée un nouveau coût dans SQLite
      */
     static async create(id_ticket, reouverture) {
-        const ticket = await getByTicketId(id_ticket);
-        costtotal = ticket.totalCost;
-        reouverture = costtotal * reouverture / 100;
+        const ticket = await Ticket.getById(id_ticket);
+        console.log('ticket dans reouvertureSqlite.create : ', ticket);
+        const costs = await Cost.getByTicketId(id_ticket);
+        console.log('cost dans reouvertureSqlite.create : ', costs);
+        let totalCostWithSqlite = 0;
+        // for (let i = 0; i < costs.length; i++) {
+        //     totalCostWithSqlite = totalCostWithSqlite + costs[i].totalCost;
+        // }
+        console.log('totalCostWithSqlite dans reouvertureSqlite.create : ', totalCostWithSqlite);
+
+        const costSqlite = await CostSqlite.getLastByTicketId(id_ticket);
+        console.log('costSqlite dans totalCostWithSqlite : ', costSqlite);
+        let reouvertureSqlite = await ReouvertureSqlite.getLastByTicketId(id_ticket);
+        console.log('reouvertureSqlite dans totalCostWithSqlite : ', reouvertureSqlite);
+
+        totalCostWithSqlite = totalCostWithSqlite + costSqlite + reouvertureSqlite;
+        console.log('totalCostWithSqlite FINAL dans reouvertureSqlite.create : ', totalCostWithSqlite);
+
+        let reouvertureF = Number(totalCostWithSqlite) * Number(reouverture) / 100;
+        reouvertureF = reouvertureF.toFixed(2);
+        console.log('reouvertureF dans reouvertureSqlite.create : ', reouvertureF);
         const payload = {
             id_ticket: Number(id_ticket),
-            reouverture: parseFloat(reouverture)
+            reouverture: parseFloat(reouvertureF)
         }
-        const data = await apisqlite.post('/Reouvertures', payload)
+        const data = await apisqlite.post('/reouvertures', payload)
         return new ReouvertureSqlite(data)
     }
 
@@ -77,7 +106,7 @@ export class ReouvertureSqlite {
      * Supprime un coût SQLite par son identifiant
      */
     static async deleteById(id) {
-        await apisqlite.delete(`/Reouvertures/${id}`)
+        await apisqlite.delete(`/reouvertures/${id}`)
     }
 
     /**

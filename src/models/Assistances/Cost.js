@@ -1,6 +1,7 @@
 import { apirest } from '../../apirest.js';
 import api from '../../api.js';
 import { CostSqlite } from '@/models/Sqlite/CostSqlite.js';
+import { ReouvertureSqlite } from '@/models/Sqlite/ReouvertureSqlite.js';
 
 export default class Cost {
   constructor(data = {}) {
@@ -41,6 +42,19 @@ export default class Cost {
     const material = parseFloat(this.cost_material) || 0;
 
     return (hourly * durationInHours) + fixed + material;
+  }
+
+  static async totalCostWithSqlite(ticketId) {
+    const total = this.totalCost;
+
+    console.log('total dans totalCostWithSqlite : ', total);
+
+    const costSqlite = await CostSqlite.getSumByTicketId(ticketId);
+    console.log('costSqlite dans totalCostWithSqlite : ', costSqlite);
+    const reouvertureSqlite = await ReouvertureSqlite.getSumByTicketId(ticketId);
+    console.log('reouvertureSqlite dans totalCostWithSqlite : ', reouvertureSqlite);
+
+    return total + costSqlite + reouvertureSqlite;
   }
 
   /**

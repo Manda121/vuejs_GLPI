@@ -8,6 +8,7 @@ import ModelReset from '@/components/backoffice/Dropdowns/ModelReset.vue';
 import ManufacturerReset from '@/components/backoffice/Dropdowns/ManufacturerReset.vue';
 import DocumentReset from '@/components/backoffice/Document/DocumentReset.vue';
 import { CostSqlite } from '@/models/Sqlite/CostSqlite';
+import { ReouvertureSqlite } from '@/models/Sqlite/ReouvertureSqlite';
 
 const modules = [
   { key: 'element', label: 'Actifs', component: ElementReset },
@@ -24,6 +25,7 @@ const trigger = ref(0);
 const hasSelection = computed(() => selectedModules.value.length > 0);
 const launchReset = async () => {
   await CostSqlite.purge();
+  await ReouvertureSqlite.purge();
   if (!hasSelection.value) return;
   trigger.value += 1;
 };
