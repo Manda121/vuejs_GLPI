@@ -110,7 +110,7 @@ async function onCostSaved() {
   statut_en_attente.value = localStorage.getItem('status');
   console.log(' 97 - ticket update: ',ticket_en_attente.value);
   console.log(' 97 - status update: ',statut_en_attente.value);
-  await annuler();
+  // await annuler();
   if (ticket_en_attente.value && statut_en_attente.value !== null) {
     await _appliquerChangementStatut(ticket_en_attente.value, statut_en_attente.value)
   }

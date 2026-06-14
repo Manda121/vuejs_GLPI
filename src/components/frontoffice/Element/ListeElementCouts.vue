@@ -110,14 +110,20 @@ onMounted(() => chargerDonnees())
           <tr v-if="resumesFiltres.length === 0">
             <td colspan="6">Aucun élément avec coûts trouvé.</td>
           </tr>
-          <tr v-for="r in resumesFiltres" :key="`${r.element._itemtype}_${r.element.id}`">
-            <td>{{ r.element.name || '—' }}</td>
-            <td>{{ r.element._itemtype || '—' }}</td>
-            <td>{{ r.element.otherserial || '—' }}</td>
-            <td>{{ formatMontant(r.coutGlpi) }}</td>
-            <td>{{ formatMontant(r.coutSqlite) }}</td>
-            <td>{{ formatMontant(r.reouvertureSqlite) }}</td>
-            <td><strong>{{ formatMontant(r.total) }}</strong></td>
+          <tr v-for="r in resumesFiltres" :key="`${r.element._itemtype}_${r.element.id}`" >
+            <td v-if="r.total > 0">{{ r.element.name || '—' }}</td>
+            <td v-if="r.total > 0">{{ r.element._itemtype || '—' }}</td>
+            <td v-if="r.total > 0">{{ r.element.otherserial || '—' }}</td>
+            <td v-if="r.total > 0">{{ formatMontant(r.coutGlpi) }}</td>
+            <td v-if="r.total > 0">{{ formatMontant(r.coutSqlite) }}</td>
+            <td v-if="r.total > 0">{{ formatMontant(r.reouvertureSqlite) }}</td>
+            <td v-if="r.total > 0"><strong>{{ formatMontant(r.total) }}</strong></td>
+          </tr>
+
+          <tr>
+            <td>Total</td>
+            <td colspan="5"></td>
+            <td><strong>{{ formatMontant(resumesFiltres.reduce((acc, r) => acc + r.total, 0)) }}</strong></td>
           </tr>
         </tbody>
       </table>

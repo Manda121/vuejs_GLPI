@@ -57,6 +57,15 @@ export class CostSqlite {
         return total;
     }
 
+    static async getLastByTicketId(id_ticket) {
+        const couts = await CostSqlite.getByTicketId(id_ticket)
+        let total = 0;
+        for (let i = 0; i < couts.length; i++) {
+            total = couts[i].cost;
+        }
+        return total;
+    }
+
     /**
      * Crée un nouveau coût dans SQLite
      */
