@@ -10,6 +10,8 @@ import DocumentReset from '@/components/backoffice/Document/DocumentReset.vue';
 import { CostSqlite } from '@/models/Sqlite/CostSqlite';
 import { ReouvertureSqlite } from '@/models/Sqlite/ReouvertureSqlite';
 
+import { MvtSqlite } from '@/models/Sqlite/MvtSqlite';
+
 const modules = [
   { key: 'element', label: 'Actifs', component: ElementReset },
   { key: 'ticket', label: 'Tickets', component: TicketReset },
@@ -26,6 +28,8 @@ const hasSelection = computed(() => selectedModules.value.length > 0);
 const launchReset = async () => {
   await CostSqlite.purge();
   await ReouvertureSqlite.purge();
+
+  await MvtSqlite.purge();
   if (!hasSelection.value) return;
   trigger.value += 1;
 };

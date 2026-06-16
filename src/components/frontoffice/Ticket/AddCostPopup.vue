@@ -7,8 +7,10 @@
 <script setup>
 import { ref } from 'vue'
 import { CostSqlite } from '@/models/Sqlite/CostSqlite.js'
+import { MvtSqlite } from '@/models/Sqlite/MvtSqlite'
 import Loading from '@/components/inc/Loading.vue'
 import Error   from '@/components/inc/Error.vue'
+import Ticket from '@/models/Assistances/Ticket'
 
 // ----------------------------------------------------------------
 // Props & Emits
@@ -31,7 +33,7 @@ const emit = defineEmits([
 // ----------------------------------------------------------------
 // État local
 // ----------------------------------------------------------------
-const costValue  = ref('')
+const mvtvaleur  = ref('')
 const chargement = ref(false)
 const erreur     = ref(null)
 
@@ -43,7 +45,7 @@ const erreur     = ref(null)
  * Valide la saisie et enregistre le coût via le modèle CostSqlite
  */
 async function enregistrer() {
-  const valeur = parseFloat(costValue.value)
+  const valeur = parseFloat(mvtvaleur.value) || 0;
 
   // if (isNaN(valeur) || valeur < 0) {
   //   erreur.value = 'Veuillez saisir un montant valide (≥ 0).'
@@ -53,8 +55,10 @@ async function enregistrer() {
   chargement.value = true
   erreur.value     = null
 
+  const type = "supercost";
+
   try {
-    const nouveauCout = await CostSqlite.create(props.ticket.id, valeur)
+    const nouveauCout = await MvtSqlite.create(props.ticket.id, valeur, type)
     emit('saved', nouveauCout)
   } catch (err) {
     console.error('[AddCostPopup] Erreur lors de la création du coût :', err)
@@ -100,7 +104,7 @@ function annuler() {
 
         <input
           id="cost-input"
-          v-model="costValue"
+          v-model="mvtvaleur"
           type="number"
           min="0"
           step="0.01"
@@ -124,7 +128,7 @@ function annuler() {
           <button
             type="submit"
             class="btn btn-primary"
-            :disabled="chargement || costValue === ''"
+            :disabled="chargement"
           >
             ✔ Enregistrer
           </button>
