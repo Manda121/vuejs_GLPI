@@ -1,23 +1,23 @@
 <script setup>
-import { ref, computed } from 'vue'
+  import { ref, computed } from 'vue'
 
-// Nos données de base (non triées)
-const couts = ref([
-  { id: 1, id_ticket: 10, cost: 150.0 },
-  { id: 2, id_ticket: 11, cost: 45.5 },
-  { id: 3, id_ticket: 10, cost: 300.2 },
-])
+  // Nos données de base (non triées)
+  const couts = ref([
+    { id: 1, id_ticket: 10, cost: 150.0 },
+    { id: 2, id_ticket: 11, cost: 45.5 },
+    { id: 3, id_ticket: 10, cost: 300.2 },
+  ])
 
-// 1. Tri du plus PETIT au plus GRAND (Ascendant)
-const coutsTriateursAsc = computed(() => {
-  // On crée une copie [...couts.value] puis on trie
-  return [...couts.value].sort((a, b) => a.cost - b.cost)
-})
+  // 1. Tri du plus PETIT au plus GRAND (Ascendant)
+  const coutsTriateursAsc = computed(() => {
+    // On crée une copie [...couts.value] puis on trie
+    return [...couts.value].sort((a, b) => a.cost - b.cost)
+  })
 
-// 2. Tri du plus GRAND au plus PETIT (Descendant)
-const coutsTriateursDesc = computed(() => {
-  return [...couts.value].sort((a, b) => b.cost - a.cost)
-})
+  // 2. Tri du plus GRAND au plus PETIT (Descendant)
+  const coutsTriateursDesc = computed(() => {
+    return [...couts.value].sort((a, b) => b.cost - a.cost)
+  })
 </script>
 
 <template>
@@ -30,20 +30,20 @@ const coutsTriateursDesc = computed(() => {
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+  import { ref, computed } from 'vue'
 
-const couts = ref([
-  { id: 1, id_ticket: 10, cost: 150.0 },
-  { id: 2, id_ticket: 11, cost: 45.5 },
-  { id: 3, id_ticket: 10, cost: 300.2 },
-])
+  const couts = ref([
+    { id: 1, id_ticket: 10, cost: 150.0 },
+    { id: 2, id_ticket: 11, cost: 45.5 },
+    { id: 3, id_ticket: 10, cost: 300.2 },
+  ])
 
-// Propriété calculée pour la somme totale
-const totalDesCouts = computed(() => {
-  return couts.value.reduce((accumulateur, objetActuel) => {
-    return accumulateur + objetActuel.cost
-  }, 0) // <--- Le "0" est la valeur de départ de l'accumulateur
-})
+  // Propriété calculée pour la somme totale
+  const totalDesCouts = computed(() => {
+    return couts.value.reduce((accumulateur, objetActuel) => {
+      return accumulateur + objetActuel.cost
+    }, 0) // <--- Le "0" est la valeur de départ de l'accumulateur
+  })
 </script>
 
 <template>
@@ -53,30 +53,30 @@ const totalDesCouts = computed(() => {
 </template>
 
 const totalPourTicket10 = computed(() => {
-  return couts.value
-    .filter(c => c.id_ticket === 10) // 1. On ne garde que les coûts du ticket 10
-    .reduce((sum, c) => sum + c.cost, 0) // 2. On fait la somme de ce qui reste
+return couts.value
+.filter(c => c.id_ticket === 10) // 1. On ne garde que les coûts du ticket 10
+.reduce((sum, c) => sum + c.cost, 0) // 2. On fait la somme de ce qui reste
 })
 
 
 
 <script setup>
-import { ref, computed } from 'vue'
+  import { ref, computed } from 'vue'
 
-// Liste complète reçue de Spring Boot
-const couts = ref([
-  { id: 1, id_ticket: 10, cost: 150.0 },
-  { id: 2, id_ticket: 11, cost: 45.5 },
-  { id: 3, id_ticket: 10, cost: 300.2 },
-])
+  // Liste complète reçue de Spring Boot
+  const couts = ref([
+    { id: 1, id_ticket: 10, cost: 150.0 },
+    { id: 2, id_ticket: 11, cost: 45.5 },
+    { id: 3, id_ticket: 10, cost: 300.2 },
+  ])
 
-// Le ticket qu'on est en train de regarder
-const idTicketSelectionne = ref(10)
+  // Le ticket qu'on est en train de regarder
+  const idTicketSelectionne = ref(10)
 
-// Propriété calculée qui filtre la liste
-const coutsDuTicket = computed(() => {
-  return couts.value.filter(item => item.id_ticket === idTicketSelectionne.value)
-})
+  // Propriété calculée qui filtre la liste
+  const coutsDuTicket = computed(() => {
+    return couts.value.filter(item => item.id_ticket === idTicketSelectionne.value)
+  })
 </script>
 
 <template>
@@ -87,7 +87,7 @@ const coutsDuTicket = computed(() => {
         Montant : {{ c.cost }} €
       </li>
     </ul>
-    
+
     <button @click="idTicketSelectionne = 11">Voir le ticket 11</button>
   </div>
 </template>
@@ -96,32 +96,28 @@ const coutsDuTicket = computed(() => {
 
 
 <script setup>
-import { ref, computed } from 'vue'
+  import { ref, computed } from 'vue'
 
-const traductions = ref([
-  { id: 1, nomTraduit: 'À faire' },
-  { id: 2, nomTraduit: 'En cours' },
-  { id: 3, nomTraduit: 'Terminé' }
-])
+  const traductions = ref([
+    { id: 1, nomTraduit: 'À faire' },
+    { id: 2, nomTraduit: 'En cours' },
+    { id: 3, nomTraduit: 'Terminé' }
+  ])
 
-// Ce que l'utilisateur tape dans l'input
-const texteRecherche = ref('')
+  // Ce que l'utilisateur tape dans l'input
+  const texteRecherche = ref('')
 
-const traductionsFiltrees = computed(() => {
-  return traductions.value.filter(t => {
-    // On compare le texte en minuscules
-    return t.nomTraduit.toLowerCase().includes(texteRecherche.value.toLowerCase())
+  const traductionsFiltrees = computed(() => {
+    return traductions.value.filter(t => {
+      // On compare le texte en minuscules
+      return t.nomTraduit.toLowerCase().includes(texteRecherche.value.toLowerCase())
+    })
   })
-})
 </script>
 
 <template>
   <div>
-    <input 
-      v-model="texteRecherche" 
-      type="text" 
-      placeholder="Rechercher un statut..." 
-    />
+    <input v-model="texteRecherche" type="text" placeholder="Rechercher un statut..." />
 
     <ul>
       <li v-for="t in traductionsFiltrees" :key="t.id">
@@ -136,19 +132,19 @@ const traductionsFiltrees = computed(() => {
 v-model
 
 <script setup>
-// 1. On déclare nos différents modèles en leur donnant un nom
-const codeLangue = defineModel('langue')
-const texteTraduit = defineModel('traduction')
-const estActif = defineModel('actif', { default: false }) // On peut aussi mettre des options comme une valeur par défaut
+  // 1. On déclare nos différents modèles en leur donnant un nom
+  const codeLangue = defineModel('langue')
+  const texteTraduit = defineModel('traduction')
+  const estActif = defineModel('actif', { default: false }) // On peut aussi mettre des options comme une valeur par défaut
 </script>
 
 <template>
   <div class="box-fille">
     <h4>Formulaire de Traduction (Enfant)</h4>
-    
+
     <input v-model="codeLangue" type="text" placeholder="Ex: fr, en..." />
     <input v-model="texteTraduit" type="text" placeholder="Le texte traduit..." />
-    
+
     <label>
       <input v-model="estActif" type="checkbox" /> Activer la traduction
     </label>
@@ -156,26 +152,60 @@ const estActif = defineModel('actif', { default: false }) // On peut aussi mettr
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import ComposantFille from './ComposantFille.vue'
+  import { ref } from 'vue'
+  import ComposantFille from './ComposantFille.vue'
 
-// Nos variables locales dans la mère
-const maLangue = ref('fr')
-const maTraduction = ref('À faire')
-const statutTraduction = ref(true)
+  // Nos variables locales dans la mère
+  const maLangue = ref('fr')
+  const maTraduction = ref('À faire')
+  const statutTraduction = ref(true)
 </script>
 
 <template>
   <div class="box-mere">
     <h3>Données chez la Mère :</h3>
     <p>Langue : {{ maLangue }} | Texte : {{ maTraduction }} | Actif : {{ statutTraduction }}</p>
-    
+
     <hr />
 
-    <ComposantFille 
-      v-model:langue="maLangue"
-      v-model:traduction="maTraduction"
-      v-model:actif="statutTraduction"
-    />
+    <ComposantFille v-model:langue="maLangue" v-model:traduction="maTraduction" v-model:actif="statutTraduction" />
   </div>
 </template>
+
+<script setup>
+  import { computed } from 'vue'
+
+  // Exemple de timestamp (en millisecondes)
+  const timestamp = 1718542800000
+
+  const dateHeureFormatee = computed(() => {
+    const date = new Date(timestamp)
+
+    // Utilisation de l'API native Intl pour un formatage propre et localisé
+    return new Intl.DateTimeFormat('fr-FR', {
+      dateStyle: 'long',
+      timeStyle: 'short'
+    }).format(date)
+  })
+</script>
+
+<template>
+  <div>
+    <p>Date et heure : {{ dateHeureFormatee }}</p>
+  </div>
+</template>
+
+
+
+
+<script>
+
+  date
+toLocaleTimeString
+
+liste_details.value[i].date_heure = new Date(liste_details.value[i].groupe).toLocaleTimeString('fr-FR', {hour:'2-digit', minute: '2-digit' });
+=> hh:mm
+
+liste_details.value[i].date_heure = new Date(liste_details.value[i].groupe).toLocaleString();
+=> jj/mm/aaaa hh:mm:ss
+</script>

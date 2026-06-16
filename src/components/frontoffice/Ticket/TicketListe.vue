@@ -169,6 +169,7 @@ async function onCostSaved() {
  */
 async function onCostCancelled() {
   popup_cost_visible.value = false
+  popup_cost_visible_remove.value = false
   if (ticket_en_attente.value && statut_en_attente.value !== null) {
     await _appliquerChangementStatut(ticket_en_attente.value, statut_en_attente.value)
   }
@@ -181,16 +182,20 @@ function ouvrirCreation() {
   ticket_detail.value = null
   ticket_create.value = true
 }
+
+async function onCostLoad(){
+  await chargerTousLesTickets();
+}
 </script>
 
 <template>
-  <button @click="is_importing = true">Importer</button>
-  <ImportMvt v-if="is_importing"/>
-  <!-- Fenêtres modales -->
+
+  <button @click="is_importing = true" v-if="!is_importing">Import csv</button>
+  
+  <ImportMvt v-if="is_importing" @saved="onCostLoad"/>
   <TicketDetails v-if="ticket_detail" v-model="ticket_detail" />
   <CreateTicket  v-if="ticket_create" v-model="ticket_create" />
 
-  <!-- Popup : ajout de coût lors du passage en Terminé -->
   <AddCostPopup
     v-if="popup_cost_visible && ticket_en_attente"
     :ticket="ticket_en_attente"
@@ -200,7 +205,7 @@ function ouvrirCreation() {
 
   <RemoveCostPopup
     v-if="popup_cost_visible_remove && ticket_en_attente"
-    v-model="ticket_en_attente"
+    :ticket="ticket_en_attente"
     @saved="onCostSaved"
     @cancelled="onCostCancelled"
   />

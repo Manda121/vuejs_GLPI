@@ -1,139 +1,113 @@
-<!--
-  ListeElementCouts.vue
-  Affiche la liste des éléments GLPI avec, pour chacun :
-    - Coût GLPI (totalCost divisé par le nombre d'éléments dans chaque ticket)
-    - Coût SQLite (même règle de division)
-    - Total combiné
-  Toute la logique métier est dans ElementCoutResume (models).
-  Aucun CSS dans ce composant.
--->
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { ElementCoutResume } from '@/models/Assistances/ElementCoutResume.js'
-import Loading from '@/components/inc/Loading.vue'
-import Error from '@/components/inc/Error.vue'
-import CostDetails from './CostDetails.vue';
+import { ref, onMounted } from 'vue';
+import { MvtSqlite } from '@/models/Sqlite/MvtSqlite';
 
-const show = ref(false);
+// Contiendra notre tableau d'objets prêts pour l'affichage
+const tableauCategories = ref([]);
+const chargement = ref(true);
 
-// ----------------------------------------------------------------
-// États réactifs
-// ----------------------------------------------------------------
-const chargement = ref(false)
-const erreur = ref(null)
-const resumes = ref([])    // ElementCoutResume[]
-
-// ----------------------------------------------------------------
-// Filtre par nom d'élément
-// ----------------------------------------------------------------
-const filtreNom = ref('')
-
-const resumesFiltres = computed(() => {
-  const terme = filtreNom.value.trim().toLowerCase()
-  if (!terme) return resumes.value
-  return resumes.value.filter(r =>
-    (r.element.name || '').toLowerCase().includes(terme)
-  )
-})
-
-// ----------------------------------------------------------------
-// Chargement des données via le modèle
-// ----------------------------------------------------------------
-async function chargerDonnees() {
-  chargement.value = true
-  erreur.value = null
-  resumes.value = []
+/**
+ * Calcule les statistiques pour chaque catégorie
+ */
+const chargerStatistiques = async () => {
   try {
-    resumes.value = await ElementCoutResume.getAll()
+    chargement.value = true;
+    
+    // 1. Récupération des chaînes de caractères de chaque catégorie
+    const listeNomsCategories = await MvtSqlite.getAllCategories();
+    const resultatTemporaire = [];
 
-    console.log('resume ',resumes);
+    // 2. Boucle classique pour traiter chaque catégorie une par une
+    for (let i = 0; i < listeNomsCategories.length; i++) {
+      const nomCat = listeNomsCategories[i];
+
+      // Récupère tous les mouvements enregistrés pour cette catégorie spécifique
+      const mouvementsDeLaCategorie = await MvtSqlite.getByCategorie(nomCat);
+      // console.log(mouvementsDeLaCategorie);
+      // Initialisation de nos compteurs à 0
+      let sommeGlpi = 0;
+      let sommeSupercost = 0;
+      let sommeReouverture = 0;
+      let sommeAnnulation = 0;
+
+      // 3. Boucle sur les mouvements pour faire le tri par type
+      for (let j = 0; j < mouvementsDeLaCategorie.length; j++) {
+        const mvt = mouvementsDeLaCategorie[j];
+
+        console.log('total: ', mvt)
+        if (mvt.type == 'glpi') {
+          sommeGlpi += mvt.valeur;
+        } else if (mvt.type == 'supercost') {
+          sommeSupercost += mvt.valeur;
+        } else if (mvt.type == 'reouverture') {
+          sommeReouverture += mvt.valeur;
+        } else if (mvt.type == 'annulation') {
+          sommeAnnulation += mvt.valeur;
+        }
+      }
+
+      // Le total général prend en compte tous les coûts (y compris les annulations négatives)
+      const totalGeneral = sommeGlpi + sommeSupercost + sommeReouverture + sommeAnnulation;
+
+
+      // On pousse un objet complet structuré pour cette ligne du tableau
+      resultatTemporaire.push({
+        nom: nomCat,
+        glpi: sommeGlpi,
+        supercost: sommeSupercost,
+        reouverture: sommeReouverture,
+        total: totalGeneral
+      });
+      // console.log('res: ', resultatTemporaire);
+    }
+
+    // Mise à jour de la variable réactive pour l'affichage
+    tableauCategories.value = resultatTemporaire;
+
   } catch (err) {
-    console.error('[ListeElementCouts] Erreur :', err)
-    erreur.value = 'Impossible de charger les données.'
+    console.error("Erreur lors de la récupération des statistiques par catégorie:", err);
   } finally {
-    chargement.value = false
+    chargement.value = false;
   }
-}
+};
 
-// ----------------------------------------------------------------
-// Formatage monétaire
-// ----------------------------------------------------------------
-function formatMontant(valeur) {
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 2
-  }).format(valeur)
-}
-
-// ----------------------------------------------------------------
-// Lifecycle
-// ----------------------------------------------------------------
-onMounted(() => chargerDonnees())
+// Exécution de la fonction au montage du composant
+onMounted(() => {
+  chargerStatistiques();
+});
 </script>
 
 <template>
-  <div>
-    <h2>Éléments — Récapitulatif des coûts</h2>
+  <div class="dashboard-container">
+    <h2>📊 Récapitulatif Financier par Catégorie</h2>
 
-    <Loading v-if="chargement" message="Chargement des éléments et des coûts…" />
-    <Error v-if="erreur" :error="erreur" />
-    <CostDetails v-if="show" v-model="show"/>
-    <button @click="show = true">show</button>
+    <div v-if="chargement" class="loading">
+      Chargement du récapitulatif en cours...
+    </div>
 
-    <template v-if="!chargement && !erreur">
+    <table v-else class="table-couts">
+      <thead>
+        <tr>
+          <th>Catégorie</th>
+          <th>Somme GLPI</th>
+          <th>Somme Supercost</th>
+          <th>Somme Réouverture</th>
+          <th>Total Général</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-if="tableauCategories.length === 0">
+          <td colspan="5" class="text-center">Aucun mouvement enregistré.</td>
+        </tr>
 
-      <!-- Barre de filtre -->
-      <div class="flex">
-        <div>
-          <label for="filtre-nom-el">Nom de l'élément</label>
-          <input id="filtre-nom-el" v-model="filtreNom" type="text" placeholder="Rechercher un élément…" />
-        </div>
-        <button @click="chargerDonnees">↺ Actualiser</button>
-      </div>
-
-      <!-- Compteur -->
-      <p>
-        {{ resumesFiltres.length }} élément(s) affiché(s)
-        sur {{ resumes.length }} au total
-      </p>
-      <!-- Tableau -->
-      <table>
-        <thead>
-          <tr>
-            <th>Élément</th>
-            <th>Type</th>
-            <th>N° Inventaire</th>
-            <th>Coût GLPI</th>
-            <th>Coût SQLite</th>
-            <th>Reouverture SQLite</th>
-            <th>Details</th>
-            <th>Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="resumesFiltres.length === 0">
-            <td colspan="6">Aucun élément avec coûts trouvé.</td>
-          </tr>
-          <tr v-for="r in resumesFiltres" :key="`${r.element._itemtype}_${r.element.id}`" >
-            <td v-if="r.total > 0">{{ r.element.name || '—' }}</td>
-            <td v-if="r.total > 0">{{ r.element._itemtype || '—' }}</td>
-            <td v-if="r.total > 0">{{ r.element.otherserial || '—' }}</td>
-            <td v-if="r.total > 0">{{ formatMontant(r.coutGlpi) }}</td>
-            <td v-if="r.total > 0">{{ formatMontant(r.coutSqlite) }}</td>
-            <td v-if="r.total > 0">{{ formatMontant(r.reouvertureSqlite) }}</td>
-            <td v-if="r.total > 0">{{ r.item }}</td>
-            <td v-if="r.total > 0"><strong>{{ formatMontant(r.total) }}</strong></td>
-          </tr>
-
-          <tr>
-            <td>Total</td>
-            <td colspan="5"></td>
-            <td><strong>{{ formatMontant(resumesFiltres.reduce((acc, r) => acc + r.total, 0)) }}</strong></td>
-          </tr>
-        </tbody>
-      </table>
-
-    </template>
+        <tr v-for="(item, index) in tableauCategories" :key="index">
+          <td class="font-bold">{{ item.nom }}</td>
+          <td class="text-right">{{ item.glpi.toFixed(2) }}</td>
+          <td class="text-right">{{ item.supercost.toFixed(2) }}</td>
+          <td class="text-right">{{ item.reouverture.toFixed(2) }}</td>
+          <td class="text-right total-cell">{{ item.total.toFixed(2) }}</td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </template>

@@ -127,6 +127,16 @@ export class Global {
         }
     }
 
+    static async getById(id) {
+        try {
+            const elements = await Global.getAll(false);
+            return elements.find(el => el.id && el.id == id) || null;
+        } catch (error) {
+            console.error(`Erreur lors de la recherche de l'élément "${id}" :`, error);
+            return null;
+        }
+    }
+
     /**
      * Crée un élément à partir d'une ligne CSV, en résolvant toutes les dépendances
      * @param {Object} row - { Name, Status, Location, Manufacturer, Item_Type, Model, Inventory_Number, User }

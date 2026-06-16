@@ -1,3 +1,4 @@
+@ -1,151 +0,0 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { Global } from '@/models/Assets/Global';
