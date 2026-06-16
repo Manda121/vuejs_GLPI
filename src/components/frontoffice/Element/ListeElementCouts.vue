@@ -12,6 +12,9 @@ import { ref, computed, onMounted } from 'vue'
 import { ElementCoutResume } from '@/models/Assistances/ElementCoutResume.js'
 import Loading from '@/components/inc/Loading.vue'
 import Error from '@/components/inc/Error.vue'
+import CostDetails from './CostDetails.vue';
+
+const show = ref(false);
 
 // ----------------------------------------------------------------
 // États réactifs
@@ -75,6 +78,8 @@ onMounted(() => chargerDonnees())
 
     <Loading v-if="chargement" message="Chargement des éléments et des coûts…" />
     <Error v-if="erreur" :error="erreur" />
+    <CostDetails v-if="show" v-model="show"/>
+    <button @click="show = true">show</button>
 
     <template v-if="!chargement && !erreur">
 
@@ -92,7 +97,6 @@ onMounted(() => chargerDonnees())
         {{ resumesFiltres.length }} élément(s) affiché(s)
         sur {{ resumes.length }} au total
       </p>
-
       <!-- Tableau -->
       <table>
         <thead>
@@ -103,6 +107,7 @@ onMounted(() => chargerDonnees())
             <th>Coût GLPI</th>
             <th>Coût SQLite</th>
             <th>Reouverture SQLite</th>
+            <th>Details</th>
             <th>Total</th>
           </tr>
         </thead>
@@ -117,6 +122,7 @@ onMounted(() => chargerDonnees())
             <td v-if="r.total > 0">{{ formatMontant(r.coutGlpi) }}</td>
             <td v-if="r.total > 0">{{ formatMontant(r.coutSqlite) }}</td>
             <td v-if="r.total > 0">{{ formatMontant(r.reouvertureSqlite) }}</td>
+            <td v-if="r.total > 0">{{ r.item }}</td>
             <td v-if="r.total > 0"><strong>{{ formatMontant(r.total) }}</strong></td>
           </tr>
 

@@ -1,16 +1,13 @@
-rehefa mamadika kanban ho termine: mipotra boite de dialogue mampiditra cost (supercost / cout fixe) vaovao.
+page pour import
 
-page vaovao misy resaka cost:
-    liste item, liste efa tao, liste vaovao, total: 
-    page fotsn
-    par ticketitem
+colone1 | colone2 | colone3
+ticket | mvt | valeur
 
+ex:
+2 | open | 5 => ticker n:2 reouerture 5/100
 
+2 | cancel |   => ticker n:2 annuler
 
+2 | close | 100  => terminee avec value 100
 
-
-
-ny ticket efa clos afaka averina.
-boite de dialogue: avec bouton annulation (supprimer le cout dans le sqlite)
-
-reouverture : % ex: 10/100 -> du cost.
+clic laptop: 

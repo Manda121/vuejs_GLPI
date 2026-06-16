@@ -77,8 +77,6 @@ async function annulerR() {
     console.log(couts);
 
     for(let i = 0; i < couts.length; i++){
-      console.log('cout id ticket: ', couts[i].id_ticket);
-      console.log('ticket id: ', ticket.value.id);
       if(couts[i].id_ticket == ticket.value.id)
       await ReouvertureSqlite.deleteById(couts[i].id);
     }
