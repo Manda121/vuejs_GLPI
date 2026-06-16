@@ -16,6 +16,8 @@ import AddCostPopup  from '@/components/frontoffice/Ticket/AddCostPopup.vue'
 import Loading       from '@/components/inc/Loading.vue'
 import Error         from '@/components/inc/Error.vue'
 
+import ImportMvt from './ImportMvt.vue'
+
 import RemoveCostPopup from '@/components/frontoffice/Ticket/RemoveCostPopup.vue'
 
 // --- États réactifs ---
@@ -30,6 +32,8 @@ const tickets_termine      = ref([])
 // Fenêtres modales
 const ticket_detail = ref(null)
 const ticket_create = ref(false)
+
+const is_importing = ref (false);
 
 // --- Popup d'ajout de coût (déclenchée lors du passage en "Terminé") ---
 // Ticket en attente de validation : on garde trace du ticket et du nouveau statut
@@ -180,6 +184,8 @@ function ouvrirCreation() {
 </script>
 
 <template>
+  <button @click="is_importing = true">Importer</button>
+  <ImportMvt v-if="is_importing"/>
   <!-- Fenêtres modales -->
   <TicketDetails v-if="ticket_detail" v-model="ticket_detail" />
   <CreateTicket  v-if="ticket_create" v-model="ticket_create" />

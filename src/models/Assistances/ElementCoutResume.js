@@ -8,11 +8,12 @@ import { ReouvertureSqlite } from '../Sqlite/ReouvertureSqlite.js'
 export class ElementCoutResume {
 
     // On initialise toutes les valeurs numériques par défaut à 0
-    constructor(element, coutGlpi = 0, coutSqlite = 0, reouvertureSqlite = 0) {
+    constructor(element, coutGlpi = 0, coutSqlite = 0, reouvertureSqlite = 0, item) {
         this.element = element;
         this.coutGlpi = coutGlpi;
         this.coutSqlite = coutSqlite;
         this.reouvertureSqlite = reouvertureSqlite; 
+        this.item = [];
     }
 
     /** Coût total = GLPI + SQLite */
@@ -84,7 +85,7 @@ export class ElementCoutResume {
             const partGlpiParElement = totalGlpiDuTicket / nombreElements;
             const partSqliteParElement = totalSqliteDuTicket / nombreElements;
             const partReouvertureParElement = totalReouverture / nombreElements;
-
+            let item = [];
             // E. Distribution aux éléments correspondants
             for (let m = 0; m < itemsDuTicket.length; m++) {
                 const itemAssocie = itemsDuTicket[m];
@@ -99,6 +100,8 @@ export class ElementCoutResume {
                         // CORRECTION : On incrémente la bonne propriété initialisée à 0
                         resume.reouvertureSqlite = resume.reouvertureSqlite + partReouvertureParElement;
                         trouve = true;
+                        resume.item.push(itemAssocie);
+                        console.log('id_item: ', itemAssocie.items_id, ' cost: ', partSqliteParElement, ' reouverture: ', partReouvertureParElement);
                         break; 
                     }
                 }

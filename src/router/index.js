@@ -11,6 +11,7 @@ import Reinitialisation from '@/views/backoffice/Dashboard.vue/Reinitialisation.
 import ImportData from '@/views/backoffice/Import/ImportData.vue'
 import ListeTicketFO from '@/views/frontoffice/Ticket/ListeTicket.vue'
 import ColorKanban from '@/views/backoffice/Kanban/ColorKanban.vue'
+import ImportMvt from '@/components/frontoffice/Ticket/ImportMvt.vue'
 
 const routes = [
   {
@@ -36,6 +37,11 @@ const routes = [
         path: 'tickets',
         name: 'ListeTicketFO',
         component: ListeTicketFO
+      },
+      {
+        path: 'import',
+        name: 'importmvt',
+        component: ImportMvt
       },
       {
         path: '',

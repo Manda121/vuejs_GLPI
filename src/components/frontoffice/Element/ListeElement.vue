@@ -9,6 +9,7 @@ const error = ref(null);
 const elements_total = ref([]);
 const elements = ref([]);
 
+
 // --- Filtres ---
 const filters = ref({
   name: '',
@@ -112,7 +113,7 @@ onMounted(() => {
         {{ filteredElements.length }} résultat{{ filteredElements.length > 1 ? 's' : '' }}
         sur {{ elements.length }} éléments
       </p>
-
+      
       <!-- Tableau -->
       <table>
         <thead>
